@@ -1,0 +1,275 @@
+{% extends "ui/base.html" %}
+{% block title %}Production — Cyber Ronin Control{% endblock %}
+
+{% block content %}
+
+<!-- Package loaded from localStorage by JS below -->
+<div id="pkg-not-found" class="section" style="display:none;">
+  <div class="section-empty" style="padding: 64px 24px;">
+    <p style="font-size:18px; font-weight:600; margin-bottom:8px;">Production not found</p>
+    <p style="color:var(--text-secondary); margin-bottom:24px;">
+      This package is not in the current session. Production packages are stored locally per session.
+    </p>
+    <a href="/ui/dashboard" class="btn btn-primary">Back to Dashboard</a>
+  </div>
+</div>
+
+<div id="pkg-container" style="display:none;">
+
+  <!-- Header -->
+  <div class="pkg-header">
+    <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:8px;">
+      <a href="/ui/dashboard" class="btn btn-ghost btn-sm" style="padding-left:0;">
+        ← Dashboard
+      </a>
+      <div id="pkg-model-version" class="text-muted" style="font-size:12px;"></div>
+    </div>
+    <h1 class="pkg-title" id="pkg-title">—</h1>
+    <div class="pkg-meta" id="pkg-meta"></div>
+  </div>
+
+  <!-- Section 1: Strategic Overview -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Strategic Overview</span>
+      <span id="pkg-aiko-confidence" class="text-muted" style="font-size:12px;"></span>
+    </div>
+    <div class="section-body">
+      <p class="pkg-summary" id="pkg-summary">—</p>
+
+      <div style="margin-top:24px;" id="pkg-communication-details"></div>
+    </div>
+  </div>
+
+  <!-- Section 2: Domain Analysis -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Domain Analysis</span>
+    </div>
+    <div class="section-body">
+      <div class="domain-grid" id="domain-grid"></div>
+    </div>
+  </div>
+
+  <!-- Section 3: Tension Log -->
+  <div class="section" id="tension-section">
+    <div class="section-header">
+      <span class="section-title">Tension Log</span>
+      <span id="tension-count" class="badge badge-gray">0</span>
+    </div>
+    <div id="tension-body"></div>
+  </div>
+
+  <!-- Section 4: Risk Matrix -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Risk Matrix</span>
+      <span id="risk-count" class="badge badge-gray">0</span>
+    </div>
+    <div id="risk-body"></div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  // Extract reasoning_id from URL path: /ui/productions/{id}
+  const pathParts = window.location.pathname.split('/');
+  const reasoningId = pathParts[pathParts.length - 1];
+
+  const pkg = CRC.getPackage(reasoningId);
+
+  if (!pkg) {
+    document.getElementById('pkg-not-found').style.display = '';
+    return;
+  }
+
+  document.getElementById('pkg-container').style.display = '';
+  document.title = `${pkg.project_name} — Cyber Ronin Control`;
+
+  // ── Header ───────────────────────────────────────────────────
+  document.getElementById('pkg-title').textContent = pkg.project_name;
+
+  const clf = pkg.classification || {};
+  document.getElementById('pkg-meta').innerHTML = [
+    `<span class="badge ${CRC.complexityBadge(clf.complexity)}">${CRC.escHtml(clf.complexity || '—')}</span>`,
+    `<span class="badge badge-gray">${CRC.escHtml(clf.archetype || '—')}</span>`,
+    `<span class="badge ${CRC.pressureBadge(clf.budget_pressure)}">Budget: ${CRC.escHtml(clf.budget_pressure || '—')}</span>`,
+    `<span class="text-muted" style="font-size:12px;">Generated ${CRC.formatDate(pkg.generated_at)}</span>`,
+  ].join('');
+
+  document.getElementById('pkg-model-version').textContent =
+    `SHOGUN v${pkg.model_version || 1} · ID: ${reasoningId.slice(0, 8)}…`;
+
+  // ── Strategic Overview ───────────────────────────────────────
+  const comm = pkg.communication || {};
+  document.getElementById('pkg-summary').textContent = comm.summary || 'No executive summary available.';
+
+  if (comm.confidence !== undefined) {
+    document.getElementById('pkg-aiko-confidence').textContent =
+      `Confidence: ${Math.round((comm.confidence || 0) * 100)}%`;
+  }
+
+  // Communication structured output (key deliverables, constraints, decision points)
+  const commOut = comm.structured_output || {};
+  const commHtml = [];
+
+  if (commOut.objective) {
+    commHtml.push(`<p style="font-size:14px; color:var(--text-secondary); margin-bottom:16px;">${CRC.escHtml(commOut.objective)}</p>`);
+  }
+
+  function renderListBlock(title, items) {
+    if (!items || !items.length) return '';
+    return `
+      <div style="margin-bottom:20px;">
+        <div style="font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">${CRC.escHtml(title)}</div>
+        <ul style="list-style:disc; padding-left:20px; display:grid; gap:4px;">
+          ${items.map(i => `<li style="font-size:14px; color:var(--text-primary);">${CRC.escHtml(String(i))}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  commHtml.push(renderListBlock('Key Deliverables', commOut.key_deliverables));
+  commHtml.push(renderListBlock('Notable Constraints', commOut.notable_constraints));
+  commHtml.push(renderListBlock('Client Decision Points', commOut.decision_points));
+
+  if (commOut.post_production_timeline) {
+    commHtml.push(`
+      <div>
+        <div style="font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">Post-Production Timeline</div>
+        <p style="font-size:14px;">${CRC.escHtml(commOut.post_production_timeline)}</p>
+      </div>
+    `);
+  }
+
+  document.getElementById('pkg-communication-details').innerHTML = commHtml.join('');
+
+  // ── Domain Blocks ────────────────────────────────────────────
+  const DOMAINS = [
+    { key: 'technical',  label: 'Technical',  icon: '⚙' },
+    { key: 'creative',   label: 'Creative',   icon: '✦' },
+    { key: 'logistics',  label: 'Logistics',  icon: '◈' },
+    { key: 'finance',    label: 'Finance',    icon: '◎' },
+  ];
+
+  const domainGrid = document.getElementById('domain-grid');
+  domainGrid.innerHTML = DOMAINS.map(d => {
+    const output = pkg[d.key] || {};
+    const conf = output.confidence !== undefined
+      ? `<span style="font-size:11px; color:var(--text-muted);">Confidence: ${Math.round((output.confidence) * 100)}%</span>`
+      : '';
+    const revFlag = output.revision_required
+      ? `<span class="badge badge-yellow" style="margin-left:8px;">Revision Required</span>`
+      : '';
+
+    const kvHtml = CRC.renderKVList(output.structured_output);
+
+    // Declared risks in this domain
+    const risks = (output.declared_risks || []);
+    const riskHtml = risks.length ? `
+      <div style="margin-top:16px;">
+        <div style="font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">Domain Risks (${risks.length})</div>
+        ${risks.map(r => `
+          <div style="display:flex; gap:8px; align-items:baseline; margin-bottom:4px;">
+            <span class="badge ${CRC.likelihoodBadge(r.likelihood)}" style="font-size:10px;">${CRC.escHtml(r.likelihood)}</span>
+            <span style="font-size:13px;">${CRC.escHtml(r.description)}</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    return `
+      <div class="domain-block section" style="margin-bottom:0;">
+        <div class="section-header">
+          <span class="section-title">${d.icon} ${d.label}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${conf}${revFlag}
+          </div>
+        </div>
+        <div class="section-body">
+          <p class="domain-summary">${CRC.escHtml(output.summary || 'No summary.')}</p>
+          <div class="kv-list">${kvHtml}</div>
+          ${riskHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // ── Tension Log ──────────────────────────────────────────────
+  const tensions = pkg.tension_log || [];
+  const tensionCountEl = document.getElementById('tension-count');
+  tensionCountEl.textContent = tensions.length;
+  tensionCountEl.className = `badge ${tensions.length > 0 ? 'badge-yellow' : 'badge-gray'}`;
+
+  const tensionBody = document.getElementById('tension-body');
+  if (!tensions.length) {
+    tensionBody.innerHTML = '<div class="section-empty">No tensions recorded.</div>';
+  } else {
+    tensionBody.innerHTML = tensions.map(t => {
+      const sevCls = t.severity === 'WARNING' ? 'badge-yellow' : t.severity === 'OVERRIDE' ? 'badge-red' : 'badge-blue';
+      return `
+        <div class="tension-item">
+          <span class="tension-label">${CRC.escHtml(t.tension)}</span>
+          <div class="tension-body">
+            <div class="tension-action">${CRC.escHtml(t.action || '—')}</div>
+            <div class="tension-reason">${CRC.escHtml(t.reason || '')}</div>
+          </div>
+          <span class="badge ${sevCls}">${CRC.escHtml(t.severity)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── Risk Matrix ──────────────────────────────────────────────
+  const risks = pkg.risk_matrix || [];
+  const riskCountEl = document.getElementById('risk-count');
+  riskCountEl.textContent = risks.length;
+  riskCountEl.className = `badge ${risks.some(r => r.likelihood === 'HIGH') ? 'badge-red' : risks.length ? 'badge-yellow' : 'badge-gray'}`;
+
+  const riskBody = document.getElementById('risk-body');
+  if (!risks.length) {
+    riskBody.innerHTML = '<div class="section-empty">No risks identified.</div>';
+  } else {
+    const rows = risks.map(r => {
+      const lCls = r.likelihood === 'HIGH' ? 'risk-high' : r.likelihood === 'MEDIUM' ? 'risk-medium' : 'risk-low';
+      const iCls = r.impact === 'HIGH' ? 'risk-high' : r.impact === 'MEDIUM' ? 'risk-medium' : 'risk-low';
+      return `
+        <tr>
+          <td>
+            <span class="badge badge-gray" style="margin-bottom:4px; font-size:10px;">${CRC.escHtml(r.risk_type)}</span><br>
+            ${CRC.escHtml(r.description)}
+          </td>
+          <td><span class="${lCls}">${CRC.escHtml(r.likelihood)}</span></td>
+          <td><span class="${iCls}">${CRC.escHtml(r.impact)}</span></td>
+          <td class="mitigation-text">${CRC.escHtml(r.mitigation || '—')}</td>
+        </tr>
+      `;
+    }).join('');
+
+    riskBody.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Risk</th>
+              <th>Likelihood</th>
+              <th>Impact</th>
+              <th>Mitigation</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+})();
+</script>
+{% endblock %}

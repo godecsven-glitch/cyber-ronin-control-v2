@@ -1,0 +1,97 @@
+{% extends "ui/base.html" %}
+{% block title %}Shooting Schedule — Cyber Ronin Control{% endblock %}
+{% block nav_schedule %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Shooting Schedule</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Shooting Schedule</h1>
+  </div>
+  <div class="toolbar-right">
+    <div class="tab-nav" role="tablist">
+      <button class="tab-item active" role="tab" aria-selected="true">Strip Board</button>
+      <button class="tab-item" role="tab" aria-selected="false">Day Out of Days</button>
+    </div>
+    <button class="btn btn-primary" disabled>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>
+      Add Shoot Day
+    </button>
+  </div>
+</div>
+
+<!-- ── Strip Board stub ───────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-body">
+    <div class="pro-stub">
+      <div class="pro-stub-icon" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="4" y="8" width="40" height="6" rx="2" fill="currentColor" fill-opacity="0.15"/>
+          <rect x="4" y="18" width="40" height="6" rx="2" fill="currentColor" fill-opacity="0.1"/>
+          <rect x="4" y="28" width="28" height="6" rx="2" fill="currentColor" fill-opacity="0.15"/>
+          <rect x="4" y="38" width="36" height="6" rx="2" fill="currentColor" fill-opacity="0.1"/>
+          <rect x="4" y="4" width="40" height="40" rx="3"/>
+        </svg>
+      </div>
+      <div class="pro-stub-content">
+        <div class="pro-stub-badge"><span class="badge badge-pro">PRO</span></div>
+        <h2 class="pro-stub-title">Strip Board</h2>
+        <p class="pro-stub-desc">
+          Classic production strip board interface for scheduling scenes and shoot days. Drag and drop strips to rearrange your schedule, add day breaks, and export to PDF.
+        </p>
+
+        <!-- Strip board preview mockup -->
+        <div class="strip-board" style="pointer-events:none; opacity:0.7; max-width:480px; margin:20px 0;">
+          <div class="strip-day-break">DAY 1 — Monday 3 March</div>
+          <div class="strip-row" style="border-left-color:#3B6FEA;">
+            <span class="strip-scene-num">1</span>
+            <span class="strip-scene-desc">EXT. CITY STREET — DAY</span>
+            <span class="strip-meta">2/8</span>
+          </div>
+          <div class="strip-row" style="border-left-color:#3B6FEA;">
+            <span class="strip-scene-num">4</span>
+            <span class="strip-scene-desc">INT. OFFICE — DAY</span>
+            <span class="strip-meta">3/8</span>
+          </div>
+          <div class="strip-day-break">DAY 2 — Tuesday 4 March</div>
+          <div class="strip-row" style="border-left-color:#F59E0B;">
+            <span class="strip-scene-num">7</span>
+            <span class="strip-scene-desc">EXT. ROOFTOP — NIGHT</span>
+            <span class="strip-meta">4/8</span>
+          </div>
+        </div>
+
+        <div class="pro-stub-features">
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Drag-and-drop strip rearrangement
+          </div>
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Day-out-of-days (DOOD) report
+          </div>
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Auto-generate call sheets from schedule
+          </div>
+        </div>
+        <div class="pro-stub-actions">
+          <button class="btn btn-primary" disabled>Coming in next release</button>
+          <a href="/ui/dashboard" class="btn btn-ghost">Back to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

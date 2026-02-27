@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block document_type %}Crew List{% endblock %}
+
+{% block content %}
+
+{# ── 1. Production Metadata ─────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Production Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Total Crew</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ crew | length }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Contracts Signed</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ contracts_signed }} / {{ crew | length }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Dept Heads</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ dept_head_count }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Crew Roster by Department ─────────────── #}
+{% for dept, members in crew_by_department.items() %}
+<div class="section">
+  <div class="section-header"><h6>{{ dept }}</h6></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Dept Head</th>
+        <th>Contract</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for member in members %}
+      <tr>
+        <td data-field-type="DATA_BOUND">{{ member.name }}</td>
+        <td data-field-type="DATA_BOUND">{{ member.role }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Yes" if member.is_department_head else "—" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Signed" if member.contract_signed else "Pending" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="section">
+  <p class="small">No crew assigned to this call sheet.</p>
+</div>
+{% endfor %}
+
+{# ── 3. Notes ──────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="crew_list_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Additional crew notes or amendments."
+  >{{ crew_list_notes | default("") }}</div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "ui/base.html" %}
+{% block title %}Alerts — Cyber Ronin Control{% endblock %}
+{% block nav_alerts %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item">Governance</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Alerts</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Alerts</h1>
+  </div>
+  <div class="toolbar-right">
+    <div class="tab-nav" role="tablist" aria-label="Alert status tabs">
+      <button class="tab-item active" role="tab" aria-selected="true" id="tab-active" onclick="switchTab('ACTIVE')">Active</button>
+      <button class="tab-item" role="tab" aria-selected="false" id="tab-acknowledged" onclick="switchTab('ACKNOWLEDGED')">Acknowledged</button>
+      <button class="tab-item" role="tab" aria-selected="false" id="tab-all" onclick="switchTab('')">All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Alerts list ───────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Alerts</span>
+    <span id="alerts-count" class="badge badge-gray">0</span>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div id="alerts-body">
+      <div class="empty-state" style="padding:48px;">
+        <div class="empty-state-text">Loading alerts…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  let _currentStatus = 'ACTIVE';
+
+  const el      = document.getElementById('alerts-body');
+  const countEl = document.getElementById('alerts-count');
+
+  window.switchTab = function(status) {
+    _currentStatus = status;
+    document.querySelectorAll('.tab-item').forEach(function(t) {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    var map = { 'ACTIVE': 'tab-active', 'ACKNOWLEDGED': 'tab-acknowledged', '': 'tab-all' };
+    var activeTab = document.getElementById(map[status]);
+    if (activeTab) {
+      activeTab.classList.add('active');
+      activeTab.setAttribute('aria-selected', 'true');
+    }
+    loadAlerts();
+  };
+
+  async function loadAlerts() {
+    el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-state-text">Loading…</div></div>';
+    try {
+      const data  = await CRC.getAlerts(auth.org_id, _currentStatus || undefined);
+      const items = data?.alerts || data?.items || data || [];
+      countEl.textContent = items.length;
+      countEl.className   = `badge ${items.length > 0 && _currentStatus === 'ACTIVE' ? 'badge-red' : 'badge-gray'}`;
+
+      if (!items.length) {
+        el.innerHTML = `
+          <div class="empty-state" style="padding:56px;">
+            <svg class="empty-state-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+              <circle cx="24" cy="24" r="20"/>
+              <path d="M24 32v2M24 16v12"/>
+            </svg>
+            <div class="empty-state-title">No alerts</div>
+            <div class="empty-state-text">${_currentStatus === 'ACTIVE' ? 'All systems clear.' : 'No alerts in this category.'}</div>
+          </div>`;
+        return;
+      }
+
+      el.innerHTML = items.map(function(alert) {
+        const severityCls = (alert.severity||'').toLowerCase();
+        const rowCls = severityCls === 'critical' ? 'row-critical' : severityCls === 'high' ? 'row-critical' : 'row-warning';
+        return `
+          <div class="alert-row ${rowCls}" id="alert-${CRC.escHtml(String(alert.id))}">
+            <span class="badge ${CRC.severityBadge(alert.severity)}">${CRC.escHtml(alert.severity || '—')}</span>
+            <div class="alert-body" style="flex:1; min-width:0;">
+              <div class="alert-reason">${CRC.escHtml(alert.reason || alert.message || '—')}</div>
+              <div class="alert-meta">${CRC.formatDate(alert.triggered_at || alert.created_at)}</div>
+            </div>
+            ${_currentStatus === 'ACTIVE' ? `
+              <button class="btn btn-secondary btn-sm" onclick="ackAlert('${CRC.escHtml(String(alert.id))}')">Acknowledge</button>
+            ` : ''}
+          </div>`;
+      }).join('');
+    } catch (err) {
+      el.innerHTML = `<div class="empty-state" style="padding:48px;"><div class="empty-state-text">Could not load alerts. ${CRC.escHtml(err.message)}</div></div>`;
+    }
+  }
+
+  window.ackAlert = async function(alertId) {
+    try {
+      await CRC.acknowledgeAlert(auth.org_id, alertId);
+      const row = document.getElementById(`alert-${alertId}`);
+      if (row) { row.style.opacity = '0.4'; row.style.pointerEvents = 'none'; }
+    } catch (err) { alert(err.message); }
+  };
+
+  await loadAlerts();
+})();
+</script>
+{% endblock %}

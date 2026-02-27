@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block document_type %}Risk Report{% endblock %}
+
+{% block content %}
+
+{# ── 1. Production Metadata ─────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Production Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Risk Score</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ risk_score | default("—") }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Open Risks</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ open_risk_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Resolved Risks</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ resolved_risk_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Generated</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ generated_at }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Risk Index ──────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Risk Index</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">High Severity</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ high_risk_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Medium Severity</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ medium_risk_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Low Severity</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ low_risk_count }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 3. Risk Register ───────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Risk Register</h6></div>
+  {% if risks %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Description</th>
+        <th>Severity</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for risk in risks | sort(attribute="severity") %}
+      <tr>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ loop.index }}</td>
+        <td data-field-type="DATA_BOUND">{{ risk.description }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">
+          <span class="badge badge--{{ risk.severity }}">{{ risk.severity | upper }}</span>
+        </td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ risk.status | upper }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">No risks logged for this call sheet.</p>
+  {% endif %}
+</div>
+
+{# ── 4. AI Risk Summary ─────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Risk Summary</h6></div>
+  <div
+    class="ai-block"
+    data-ai-suggested="true"
+    data-field-id="risk_summary"
+    data-status="{{ risk_summary_status | default('pending') }}"
+  >{{ risk_summary | default("") }}</div>
+</div>
+
+{# ── 5. AI Safety Narrative ─────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Safety Narrative</h6></div>
+  <div
+    class="ai-block"
+    data-ai-suggested="true"
+    data-field-id="safety_narrative"
+    data-status="{{ safety_narrative_status | default('pending') }}"
+  >{{ safety_narrative | default("") }}</div>
+</div>
+
+{# ── 6. Mitigation Notes ────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Mitigation Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="risk_mitigation_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Document agreed mitigation actions, escalation paths, and responsible parties."
+  >{{ risk_mitigation_notes | default("") }}</div>
+</div>
+
+{% endblock %}

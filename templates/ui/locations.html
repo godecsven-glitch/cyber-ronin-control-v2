@@ -1,0 +1,83 @@
+{% extends "ui/base.html" %}
+{% block title %}Locations — Cyber Ronin Control{% endblock %}
+{% block nav_locations %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Locations</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Locations</h1>
+  </div>
+  <div class="toolbar-right">
+    <div class="toolbar-search">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10.5 10.5l3 3"/></svg>
+      <input type="text" placeholder="Search locations…" aria-label="Search locations">
+    </div>
+    <select class="toolbar-select" aria-label="Filter by type">
+      <option>All Types</option>
+      <option>Primary</option>
+      <option>Secondary</option>
+      <option>Base Camp</option>
+      <option>Unit Base</option>
+    </select>
+    <button class="btn btn-primary" disabled title="Coming soon">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>
+      Add Location
+    </button>
+  </div>
+</div>
+
+<!-- ── PRO stub ───────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-body">
+    <div class="pro-stub">
+      <div class="pro-stub-icon" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M24 4a14 14 0 0 1 14 14c0 10-14 28-14 28S10 28 10 18A14 14 0 0 1 24 4z"/>
+          <circle cx="24" cy="18" r="5"/>
+        </svg>
+      </div>
+      <div class="pro-stub-content">
+        <div class="pro-stub-badge"><span class="badge badge-pro">PRO</span></div>
+        <h2 class="pro-stub-title">Location Database</h2>
+        <p class="pro-stub-desc">
+          Manage all your shoot locations in one place. Add primary sets, secondary locations, base camps, and unit bases. Attach permits, contacts, and geo-coordinates to each location.
+        </p>
+        <div class="pro-stub-features">
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Geo-tagged location cards with map preview
+          </div>
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Permit tracking and expiry alerts
+          </div>
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Link locations directly to call sheets and shooting days
+          </div>
+          <div class="pro-stub-feature">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+            Contact management per location (owner, scout, security)
+          </div>
+        </div>
+        <div class="pro-stub-actions">
+          <button class="btn btn-primary" disabled>Coming in next release</button>
+          <a href="/ui/dashboard" class="btn btn-ghost">Back to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

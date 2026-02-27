@@ -1,0 +1,214 @@
+{% extends "ui/base.html" %}
+{% block title %}Audit Log — Cyber Ronin Control{% endblock %}
+{% block nav_audit %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item">Governance</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Audit Log</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar" style="flex-wrap:wrap; gap:8px;">
+  <div class="toolbar-left">
+    <h1 class="page-title">Audit Log</h1>
+  </div>
+  <div class="toolbar-right" style="flex-wrap:wrap; gap:8px;">
+    <select id="filter-event-type" class="toolbar-select" aria-label="Filter by event type">
+      <option value="">All Event Types</option>
+      <optgroup label="Call Sheet">
+        <option value="generated">generated</option>
+        <option value="locked">locked</option>
+        <option value="duplicated">duplicated</option>
+        <option value="sent">sent</option>
+        <option value="pdf_downloaded">pdf_downloaded</option>
+      </optgroup>
+      <optgroup label="Governance">
+        <option value="ROLE_CHANGED">ROLE_CHANGED</option>
+        <option value="DOCUMENT_STATUS_CHANGED">DOCUMENT_STATUS_CHANGED</option>
+        <option value="DOCUMENT_ARCHIVED">DOCUMENT_ARCHIVED</option>
+        <option value="PROJECT_READINESS_SNAPSHOT_CREATED">PROJECT_READINESS_SNAPSHOT_CREATED</option>
+        <option value="ORG_READINESS_SNAPSHOT_CREATED">ORG_READINESS_SNAPSHOT_CREATED</option>
+        <option value="ALERT_CREATED">ALERT_CREATED</option>
+        <option value="ALERT_ACKNOWLEDGED">ALERT_ACKNOWLEDGED</option>
+      </optgroup>
+    </select>
+
+    <select id="filter-object-type" class="toolbar-select" aria-label="Filter by object type">
+      <option value="">All Object Types</option>
+      <option value="CALL_SHEET">Call Sheet</option>
+      <option value="PROJECT">Project</option>
+      <option value="DOCUMENT">Document</option>
+      <option value="ALERT">Alert</option>
+      <option value="ORGANIZATION">Organization</option>
+      <option value="ORG_MEMBER">Org Member</option>
+    </select>
+
+    <input type="date" id="filter-start-date" class="toolbar-select" aria-label="From date" title="From date">
+    <input type="date" id="filter-end-date" class="toolbar-select" aria-label="To date" title="To date">
+
+    <button class="btn btn-secondary btn-sm" onclick="loadEvents(1)">Apply</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear</button>
+  </div>
+</div>
+
+<!-- ── Events Table ───────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Events</span>
+    <span id="audit-count" class="badge badge-gray">0</span>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div id="audit-body">
+      <div class="empty-state" style="padding:48px;">
+        <div class="empty-state-text">Loading audit log…</div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="audit-pagination" style="display:none; padding:12px 16px; border-top:1px solid var(--border);">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button id="btn-prev" class="btn btn-secondary btn-sm" onclick="changePage(-1)">← Prev</button>
+        <span id="page-info" style="font-size:12px; color:var(--text-secondary);"></span>
+        <button id="btn-next" class="btn btn-secondary btn-sm" onclick="changePage(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  let _currentPage = 1;
+  let _totalPages  = 1;
+
+  window.loadEvents = async function(page) {
+    _currentPage = page || _currentPage;
+    const el      = document.getElementById('audit-body');
+    const countEl = document.getElementById('audit-count');
+    el.innerHTML  = '<div class="empty-state" style="padding:48px;"><div class="empty-state-text">Loading…</div></div>';
+
+    const params = { page: _currentPage, page_size: 25 };
+    const eventType  = document.getElementById('filter-event-type').value;
+    const objectType = document.getElementById('filter-object-type').value;
+    const startDate  = document.getElementById('filter-start-date').value;
+    const endDate    = document.getElementById('filter-end-date').value;
+    if (eventType)  params.event_type  = eventType;
+    if (objectType) params.object_type = objectType;
+    if (startDate)  params.start_date  = startDate;
+    if (endDate)    params.end_date    = endDate;
+
+    try {
+      const data = await CRC.getOrgEvents(auth.org_id, params);
+      if (!data) return;
+
+      const items    = data.items    || [];
+      const total    = data.total    || 0;
+      const pageSize = data.page_size || 25;
+      _totalPages    = Math.max(1, Math.ceil(total / pageSize));
+
+      countEl.textContent = total;
+      countEl.className   = `badge ${total > 0 ? 'badge-blue' : 'badge-gray'}`;
+      _updatePagination(data.page, _totalPages);
+
+      if (!items.length) {
+        el.innerHTML = '<div class="empty-state" style="padding:56px;"><div class="empty-state-title">No events found</div><div class="empty-state-text">Try adjusting your filters.</div></div>';
+        return;
+      }
+
+      const rows = items.map(function(e) {
+        const actorDisplay = e.actor_id
+          ? `<span title="${CRC.escHtml(e.actor_id)}">${CRC.escHtml(e.actor_id.slice(0, 8))}…</span>`
+          : '<span style="color:var(--text-secondary);">system</span>';
+
+        const detailPairs = Object.entries(e.details || {})
+          .filter(function([, v]) { return v !== null && v !== undefined && v !== ''; })
+          .slice(0, 3)
+          .map(function([k, v]) { return k.replace(/_/g,' ') + ': ' + v; })
+          .join(' · ');
+
+        const objectLink = e.object_type === 'CALL_SHEET'
+          ? `<a href="/ui/call-sheets/${CRC.escHtml(e.object_id)}" title="${CRC.escHtml(e.object_id)}" style="font-size:11px; color:var(--primary);">${e.object_id.slice(0,8)}…</a>`
+          : `<span title="${CRC.escHtml(e.object_id)}" style="font-size:11px; color:var(--text-secondary);">${CRC.escHtml(e.object_id.slice(0,8))}…</span>`;
+
+        const sourceBadge = e.source === 'call_sheet_event'
+          ? '<span class="badge badge-gray" style="font-size:9px;">CS</span>'
+          : '<span class="badge badge-gray" style="font-size:9px;">GOV</span>';
+
+        return `
+          <tr>
+            <td class="td-secondary" style="white-space:nowrap;">${CRC.formatDate(e.created_at)}</td>
+            <td class="td-secondary">${actorDisplay}</td>
+            <td><span class="badge badge-gray" style="font-size:10px; text-transform:uppercase;">${CRC.escHtml(e.action)}</span></td>
+            <td>
+              <span class="badge badge-gray" style="font-size:10px;">${CRC.escHtml(e.object_type)}</span>
+              ${objectLink}
+            </td>
+            <td class="td-secondary" style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${CRC.escHtml(detailPairs)}">
+              ${CRC.escHtml(detailPairs) || '—'}
+            </td>
+            <td>${sourceBadge}</td>
+          </tr>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Object</th>
+                <th>Details</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    } catch (err) {
+      el.innerHTML = `<div class="empty-state" style="padding:48px;"><div class="empty-state-text">Could not load events. ${CRC.escHtml(err.message)}</div></div>`;
+    }
+  };
+
+  function _updatePagination(page, totalPages) {
+    const pag     = document.getElementById('audit-pagination');
+    const info    = document.getElementById('page-info');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    if (totalPages <= 1) { pag.style.display = 'none'; return; }
+    pag.style.display = '';
+    info.textContent   = `Page ${page} of ${totalPages}`;
+    btnPrev.disabled   = page <= 1;
+    btnNext.disabled   = page >= totalPages;
+  }
+
+  window.changePage = function(delta) {
+    const newPage = _currentPage + delta;
+    if (newPage < 1 || newPage > _totalPages) return;
+    loadEvents(newPage);
+  };
+
+  window.clearFilters = function() {
+    document.getElementById('filter-event-type').value  = '';
+    document.getElementById('filter-object-type').value = '';
+    document.getElementById('filter-start-date').value  = '';
+    document.getElementById('filter-end-date').value    = '';
+    loadEvents(1);
+  };
+
+  await loadEvents(1);
+})();
+</script>
+{% endblock %}

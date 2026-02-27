@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(DATABASE_URL=\"postgresql://neondb_owner:npg_GUO8DMn3Ejpd@ep-summer-heart-alqc4j8b.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require\" python:*)"
+    ]
+  }
+}

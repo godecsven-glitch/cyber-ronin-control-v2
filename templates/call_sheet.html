@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block document_type %}Call Sheet — Day {{ shooting_day_id }}{% endblock %}
+
+{% block content %}
+
+{# ── 1. Production Header ─────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Production Header</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Readiness Score</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ readiness_score }}%</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Status</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ "READY" if is_ready else "NOT READY" }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Version</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ version_display }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Generated</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ generated_at }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Shooting Day Metadata ──────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Shooting Day Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Budget Total</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ budget_total | default("—") }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Budget Spent</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ budget_spent | default("—") }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Budget Variance</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ budget_variance_pct | default("—") }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Crew Count</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ crew | length }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Equipment Items</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ equipment | length }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Open Risks</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ open_risk_count }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 3. Location Block ─────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Location Block</h6></div>
+  {% if location %}
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Location</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ location.name }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Permit Status</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ location.permit_status | upper }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Insurance</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ "VERIFIED" if location.insurance_verified else "UNVERIFIED" }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Compliance</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ location.compliance_status | upper }}</span>
+    </div>
+  </div>
+  {% else %}
+  <p class="small">No location set.</p>
+  {% endif %}
+</div>
+
+{# ── 4. Unit Assignment ────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Unit Assignment</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Departments</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ departments | join(", ") if departments else "—" }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Dept Heads Assigned</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ dept_head_count }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 5. Timeline ───────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Timeline</h6></div>
+  <p class="small" data-field-type="DATA_BOUND">{{ timeline_notes | default("No timeline data available.") }}</p>
+</div>
+
+{# ── 6. Crew by Department ─────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Crew by Department</h6></div>
+  {% if crew %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Department</th>
+        <th>Dept Head</th>
+        <th>Contract</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for member in crew | sort(attribute="department") %}
+      <tr>
+        <td data-field-type="DATA_BOUND">{{ member.name }}</td>
+        <td data-field-type="DATA_BOUND">{{ member.role }}</td>
+        <td data-field-type="DATA_BOUND">{{ member.department }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Yes" if member.is_department_head else "—" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Signed" if member.contract_signed else "Pending" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">No crew assigned.</p>
+  {% endif %}
+</div>
+
+{# ── 7. Equipment Summary ──────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Equipment Summary</h6></div>
+  {% if equipment %}
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Assigned</th>
+        <th>Conflict</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in equipment %}
+      <tr>
+        <td data-field-type="DATA_BOUND">{{ item.name }}</td>
+        <td data-field-type="DATA_BOUND">{{ item.category or "—" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Yes" if item.assigned else "No" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{% if item.conflict_flag %}<span class="badge badge--high">CONFLICT</span>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">No equipment listed.</p>
+  {% endif %}
+</div>
+
+{# ── 8. Safety Contacts ────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Safety Contacts</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="safety_reminders"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Enter safety contacts and emergency procedures."
+  >{{ safety_reminders | default("") }}</div>
+</div>
+
+{# ── 9. Risk Alerts ────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Risk Alerts</h6></div>
+  {% if risks %}
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th>Severity</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for risk in risks %}
+      <tr>
+        <td data-field-type="DATA_BOUND">{{ risk.description }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">
+          <span class="badge badge--{{ risk.severity }}">{{ risk.severity | upper }}</span>
+        </td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ risk.status | upper }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">No risks logged.</p>
+  {% endif %}
+
+  {# AI-suggested risk summary #}
+  <div
+    class="ai-block"
+    data-ai-suggested="true"
+    data-field-id="risk_summary"
+    data-status="{{ risk_summary_status | default('pending') }}"
+    style="margin-top: 4mm;"
+  >{{ risk_summary | default("") }}</div>
+</div>
+
+{# ── 10. Weather ───────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Weather</h6></div>
+  <div
+    class="ai-block"
+    data-ai-suggested="true"
+    data-field-id="weather_advisory"
+    data-status="{{ weather_advisory_status | default('pending') }}"
+  >{{ weather_advisory | default("") }}</div>
+</div>
+
+{# ── 11. Notes ─────────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="call_sheet_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="General notes for this shooting day."
+  >{{ call_sheet_notes | default("") }}</div>
+
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="special_instructions"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Special instructions."
+    style="margin-top: 3mm;"
+  >{{ special_instructions | default("") }}</div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "ui/base.html" %}
+{% block title %}Script — Cyber Ronin Control{% endblock %}
+{% block nav_script %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item">Production</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Script</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Script</h1>
+  </div>
+  <div class="toolbar-right">
+    <button class="btn btn-secondary" disabled>Import Script</button>
+    <button class="btn btn-primary" disabled>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>
+      New Scene
+    </button>
+  </div>
+</div>
+
+<!-- ── Script 3-panel layout stub ───────────────────────────────── -->
+<div class="script-layout">
+
+  <!-- Left: Scenes panel -->
+  <aside class="script-scenes-panel">
+    <div class="script-panel-header">
+      <span class="script-panel-title">Scenes</span>
+      <span class="badge badge-gray">0</span>
+    </div>
+    <div class="script-panel-body">
+      <div class="pro-stub-mini">
+        <span class="badge badge-pro">PRO</span>
+        <div class="pro-stub-mini-text">Scene list will appear here.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Center: Editor -->
+  <main class="script-editor">
+    <div class="script-editor-empty">
+      <div class="pro-stub">
+        <div class="pro-stub-icon" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2">
+            <rect x="6" y="4" width="36" height="40" rx="4"/>
+            <path d="M14 14h20M14 21h12M14 28h16M14 35h8"/>
+          </svg>
+        </div>
+        <div class="pro-stub-content">
+          <div class="pro-stub-badge"><span class="badge badge-pro">PRO</span></div>
+          <h2 class="pro-stub-title">Script Editor</h2>
+          <p class="pro-stub-desc">
+            Industry-standard screenplay editor with automatic scene detection, character tagging, and integrated breakdown sheets.
+          </p>
+          <div class="pro-stub-features">
+            <div class="pro-stub-feature">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+              Fountain / Final Draft import
+            </div>
+            <div class="pro-stub-feature">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+              Auto scene breakdown tagging
+            </div>
+            <div class="pro-stub-feature">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 8l3.5 3.5L13 4"/></svg>
+              Link scenes to shooting schedule
+            </div>
+          </div>
+          <div class="pro-stub-actions">
+            <button class="btn btn-primary" disabled>Coming in next release</button>
+            <a href="/ui/dashboard" class="btn btn-ghost">Back to Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right: Breakdown panel -->
+  <aside class="script-breakdown-panel">
+    <div class="script-panel-header">
+      <span class="script-panel-title">Breakdown</span>
+    </div>
+    <div class="script-panel-body">
+      <div class="pro-stub-mini">
+        <span class="badge badge-pro">PRO</span>
+        <div class="pro-stub-mini-text">Scene breakdown elements will appear here.</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+{% endblock %}

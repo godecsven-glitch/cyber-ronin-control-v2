@@ -1,0 +1,60 @@
+[project]
+name = "cyber-ronin-quest"
+version = "0.1.0"
+description = "Operational AI system for high-stakes production teams"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.10.0",
+    "anthropic>=0.42.0",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0.0",
+    "python-json-logger>=3.2.0",
+    "google-cloud-firestore>=2.20.0",
+    # Phase 18: PostgreSQL + ORM
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    "psycopg2-binary>=2.9.0",
+    # Phase 26A: Async PostgreSQL support
+    "asyncpg>=0.30.0",
+    # Phase 20: Document system
+    "jinja2>=3.1.0",
+    "weasyprint>=62.0",
+    # Phase 23A: Identity Layer
+    "python-jose[cryptography]>=3.3.0",
+    "bcrypt>=4.0.0",
+    "httpx>=0.28.0",
+    "python-multipart>=0.0.9",
+    # Phase 25: Redis for distributed rate limiting
+    "redis>=5.0.0",
+    # Phase 26B: Prometheus metrics
+    "prometheus-client>=0.20.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+]
+dev = [
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "agents"]
+markers = [
+    "integration: integration tests",
+    "llm: tests that call real LLM API",
+]
+asyncio_mode = "auto"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100

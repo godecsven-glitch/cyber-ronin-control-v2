@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block document_type %}Equipment Manifest{% endblock %}
+
+{% block content %}
+
+{# ── 1. Production Metadata ─────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Production Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Total Items</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ equipment | length }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Assigned</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ assigned_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Unassigned</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ unassigned_count }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Conflicts</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">
+        {% if conflict_count > 0 %}
+        <span class="badge badge--high">{{ conflict_count }} CONFLICT{{ "S" if conflict_count > 1 }}</span>
+        {% else %}None{% endif %}
+      </span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Equipment Score</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ equipment_score | default("—") }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Full Equipment Manifest ─────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Equipment Manifest</h6></div>
+  {% if equipment %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Assigned</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in equipment %}
+      <tr>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ loop.index }}</td>
+        <td data-field-type="DATA_BOUND">{{ item.name }}</td>
+        <td data-field-type="DATA_BOUND">{{ item.category or "—" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">{{ "Yes" if item.assigned else "No" }}</td>
+        <td class="field-locked" data-field-type="SYSTEM_LOCKED">
+          {% if item.conflict_flag %}
+            <span class="badge badge--high">CONFLICT</span>
+          {% elif item.assigned %}
+            <span class="badge badge--low">OK</span>
+          {% else %}
+            <span class="badge badge--medium">UNASSIGNED</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">No equipment listed for this call sheet.</p>
+  {% endif %}
+</div>
+
+{# ── 3. Conflicts Detail ────────────────────────── #}
+{% if conflict_count > 0 %}
+<div class="section">
+  <div class="section-header"><h6>Conflicts Detail</h6></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in equipment if item.conflict_flag %}
+      <tr>
+        <td data-field-type="DATA_BOUND">{{ item.name }}</td>
+        <td data-field-type="DATA_BOUND">{{ item.category or "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# ── 4. Notes ──────────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Equipment Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="equipment_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Notes on equipment condition, sourcing, or special requirements."
+  >{{ equipment_notes | default("") }}</div>
+</div>
+
+{% endblock %}

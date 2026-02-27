@@ -1,0 +1,980 @@
+{% extends "ui/base.html" %}
+
+{% block title %}Storage & Sync Settings - Cyber Ronin{% endblock %}
+
+{% block page_title %}Storage & Sync Settings{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-secondary" id="refreshStatusBtn">
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+    <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/>
+    <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"/>
+  </svg>
+  Refresh Status
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+  <!-- Storage Mode Section -->
+  <section class="settings-section">
+    <div class="section-header">
+      <h2 class="section-title">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+          <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+        </svg>
+        Storage Mode
+      </h2>
+      <span class="badge" id="currentModeBadge">Loading...</span>
+    </div>
+    
+    <div class="storage-modes">
+      <div class="mode-card" id="modeLocal">
+        <div class="mode-icon">💻</div>
+        <div class="mode-title">Local Only</div>
+        <div class="mode-desc">Files stored on server filesystem only</div>
+        <div class="mode-status" id="statusLocal">Active</div>
+      </div>
+      
+      <div class="mode-card" id="modeHybrid">
+        <div class="mode-icon">☁️</div>
+        <div class="mode-title">Hybrid</div>
+        <div class="mode-desc">Local storage + Google Drive backup</div>
+        <div class="mode-status" id="statusHybrid">Not configured</div>
+      </div>
+      
+      <div class="mode-card" id="modeCloud">
+        <div class="mode-icon">🌐</div>
+        <div class="mode-title">Cloud Only</div>
+        <div class="mode-desc">Files stored in Google Drive only</div>
+        <div class="mode-status" id="statusCloud">Not configured</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Google Drive Section -->
+  <section class="settings-section">
+    <div class="section-header">
+      <h2 class="section-title">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576 6.636 10.07Zm6.787-8.201L1.591 6.602l4.339 2.76 7.494-7.493Z"/>
+        </svg>
+        Google Drive Connection
+      </h2>
+      <span class="badge badge-warning" id="gdriveStatus">Checking...</span>
+    </div>
+    
+    <div id="gdriveSetupPanel">
+      <!-- Setup Steps -->
+      <div class="setup-steps" id="setupSteps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <div class="step-title">Get Credentials</div>
+            <div class="step-desc">
+              Go to <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a> → 
+              APIs & Services → Credentials → Create Service Account
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="showCredentialsTemplate()">
+              View Template
+            </button>
+          </div>
+        </div>
+        
+        <div class="step">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <div class="step-title">Enable Google Drive API</div>
+            <div class="step-desc">Library → Search "Google Drive API" → Enable</div>
+          </div>
+        </div>
+        
+        <div class="step">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <div class="step-title">Upload Credentials</div>
+            <div class="step-desc">Paste your service account JSON below</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Credentials Input -->
+      <div class="credentials-input" id="credentialsInput">
+        <label class="form-label">Google Service Account Credentials (JSON)</label>
+        <textarea class="form-input" id="credentialsJson" rows="6" placeholder="Paste JSON here..."></textarea>
+        <div class="input-actions">
+          <button class="btn btn-primary" id="connectGdriveBtn" onclick="connectGoogleDrive()">
+            Connect Google Drive
+          </button>
+          <button class="btn btn-secondary" onclick="testConnection()">
+            Test Connection
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Connected State -->
+    <div id="gdriveConnectedPanel" style="display: none;">
+      <div class="connection-info">
+        <div class="info-row">
+          <span class="info-label">Status:</span>
+          <span class="info-value status-connected">✓ Connected</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Folder:</span>
+          <span class="info-value" id="gdriveFolderUrl">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Folder ID:</span>
+          <span class="info-value" id="gdriveFolderId">-</span>
+        </div>
+      </div>
+      <div class="connection-actions">
+        <button class="btn btn-secondary" onclick="openDriveFolder()">Open in Google Drive</button>
+        <button class="btn btn-danger" onclick="disconnectGoogleDrive()">Disconnect</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sync Status Section -->
+  <section class="settings-section">
+    <div class="section-header">
+      <h2 class="section-title">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/>
+          <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"/>
+        </svg>
+        Sync Status
+      </h2>
+      <div class="sync-actions">
+        <button class="btn btn-primary" onclick="syncAllPending()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+            <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+          </svg>
+          Sync All Pending
+        </button>
+      </div>
+    </div>
+    
+    <!-- Sync Stats -->
+    <div class="sync-stats" id="syncStats">
+      <div class="stat-card">
+        <div class="stat-value" id="statTotalDocs">-</div>
+        <div class="stat-label">Total Documents</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statSynced">-</div>
+        <div class="stat-label">Synced</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statPending">-</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statFailed">-</div>
+        <div class="stat-label">Failed</div>
+      </div>
+    </div>
+    
+    <!-- Pending Documents List -->
+    <div class="pending-documents">
+      <h3 class="subsection-title">Documents Needing Sync</h3>
+      <div class="documents-table-container">
+        <table class="documents-table">
+          <thead>
+            <tr>
+              <th>Document</th>
+              <th>Folder</th>
+              <th>Status</th>
+              <th>Last Attempt</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="pendingDocumentsTbody">
+            <tr>
+              <td colspan="5" class="empty-cell">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Environment Variables Section -->
+  <section class="settings-section">
+    <div class="section-header">
+      <h2 class="section-title">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M5 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm-.5 2.5A.5.5 0 0 1 5 6h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zM5 8a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1H5z"/>
+          <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1z"/>
+        </svg>
+        Environment Configuration
+      </h2>
+    </div>
+    
+    <div class="env-config">
+      <div class="env-item">
+        <code class="env-var">STORAGE_MODE</code>
+        <span class="env-desc">Set to: <code>local</code>, <code>google_drive</code>, or <code>hybrid</code></span>
+      </div>
+      <div class="env-item">
+        <code class="env-var">GOOGLE_DRIVE_ENABLED</code>
+        <span class="env-desc">Set to: <code>true</code> to enable Google Drive</span>
+      </div>
+      <div class="env-item">
+        <code class="env-var">GOOGLE_DRIVE_CREDENTIALS_PATH</code>
+        <span class="env-desc">Path to service account JSON file</span>
+      </div>
+      <div class="env-item">
+        <code class="env-var">GOOGLE_DRIVE_FOLDER_ID</code>
+        <span class="env-desc">(Optional) Root folder ID in Google Drive</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Credentials Template Modal -->
+<div class="modal" id="templateModal" style="display: none;">
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <h3>Credentials Template</h3>
+      <button class="modal-close" onclick="closeTemplateModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>Copy this template and fill in your values:</p>
+      <pre class="code-block" id="templateContent"></pre>
+      <div class="modal-instructions">
+        <h4>Setup Instructions:</h4>
+        <ol id="templateInstructions"></ol>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeTemplateModal()">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+.settings-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.settings-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+}
+
+.section-title svg {
+  color: var(--accent);
+}
+
+/* Storage Mode Cards */
+.storage-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.mode-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.mode-card.active {
+  border-color: var(--accent);
+  background: rgba(99, 102, 241, 0.05);
+}
+
+.mode-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.mode-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.mode-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.mode-status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+
+.mode-card.active .mode-status {
+  background: var(--accent);
+  color: white;
+}
+
+/* Setup Steps */
+.setup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.step-content {
+  flex: 1;
+}
+
+.step-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.step-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.step-desc a {
+  color: var(--accent);
+}
+
+/* Credentials Input */
+.credentials-input {
+  background: var(--bg-muted);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.form-label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: monospace;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.input-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Connection Info */
+.connection-info {
+  background: var(--bg-muted);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.info-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
+}
+
+.info-label {
+  font-weight: 500;
+  color: var(--text-secondary);
+  min-width: 100px;
+}
+
+.info-value {
+  color: var(--text-primary);
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.status-connected {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.connection-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* Sync Stats */
+.sync-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg-muted);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Pending Documents */
+.subsection-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+}
+
+.documents-table-container {
+  overflow-x: auto;
+}
+
+.documents-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.documents-table th {
+  text-align: left;
+  padding: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.documents-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.documents-table tr:hover {
+  background: var(--bg-muted);
+}
+
+.empty-cell {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 40px !important;
+}
+
+/* Environment Config */
+.env-config {
+  background: var(--bg-muted);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.env-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.env-item:last-child {
+  border-bottom: none;
+}
+
+.env-var {
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--accent);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+.env-desc {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.env-desc code {
+  background: var(--bg-card);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+/* Modal */
+.modal-lg {
+  max-width: 700px;
+}
+
+.code-block {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.modal-instructions {
+  margin-top: 20px;
+}
+
+.modal-instructions h4 {
+  margin-bottom: 12px;
+}
+
+.modal-instructions ol {
+  padding-left: 20px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.modal-instructions li {
+  margin-bottom: 8px;
+}
+
+/* Badges */
+.badge-warning {
+  background: var(--yellow);
+  color: #000;
+}
+
+.badge-success {
+  background: var(--green);
+  color: white;
+}
+
+.badge-danger {
+  background: var(--red);
+  color: white;
+}
+
+/* Sync Actions */
+.sync-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* Status badges for sync */
+.status-pending { color: var(--yellow); }
+.status-syncing { color: var(--accent); }
+.status-synced { color: var(--green); }
+.status-failed { color: var(--red); }
+
+/* Spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  'use strict';
+  
+  // Load status on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    loadAllStatus();
+    document.getElementById('refreshStatusBtn').addEventListener('click', loadAllStatus);
+  });
+  
+  async function loadAllStatus() {
+    await Promise.all([
+      loadStorageSettings(),
+      loadGoogleDriveStatus(),
+      loadSyncStatus()
+    ]);
+  }
+  
+  // Storage Settings
+  async function loadStorageSettings() {
+    try {
+      const res = await fetch('/api/v1/storage/settings');
+      const data = await res.json();
+      
+      // Update badge
+      document.getElementById('currentModeBadge').textContent = 
+        data.mode.charAt(0).toUpperCase() + data.mode.slice(1);
+      
+      // Update mode cards
+      document.querySelectorAll('.mode-card').forEach(card => {
+        card.classList.remove('active');
+      });
+      
+      if (data.mode === 'local') {
+        document.getElementById('modeLocal').classList.add('active');
+        document.getElementById('statusLocal').textContent = 'Active';
+      } else if (data.mode === 'hybrid') {
+        document.getElementById('modeHybrid').classList.add('active');
+        document.getElementById('statusHybrid').textContent = 'Active';
+      } else if (data.mode === 'google_drive') {
+        document.getElementById('modeCloud').classList.add('active');
+        document.getElementById('statusCloud').textContent = 'Active';
+      }
+      
+    } catch (e) {
+      console.error('Failed to load storage settings:', e);
+    }
+  }
+  
+  // Google Drive Status
+  async function loadGoogleDriveStatus() {
+    try {
+      const res = await fetch('/api/v1/storage/google-drive/status');
+      const data = await res.json();
+      
+      const statusBadge = document.getElementById('gdriveStatus');
+      
+      if (!data.available) {
+        statusBadge.textContent = 'Not Available';
+        statusBadge.className = 'badge badge-danger';
+        return;
+      }
+      
+      if (data.connected) {
+        statusBadge.textContent = 'Connected';
+        statusBadge.className = 'badge badge-success';
+        
+        document.getElementById('gdriveSetupPanel').style.display = 'none';
+        document.getElementById('gdriveConnectedPanel').style.display = 'block';
+        
+        if (data.folder_url) {
+          document.getElementById('gdriveFolderUrl').innerHTML = 
+            `<a href="${data.folder_url}" target="_blank">Open Folder ↗</a>`;
+        }
+        if (data.folder_id) {
+          document.getElementById('gdriveFolderId').textContent = data.folder_id;
+        }
+      } else {
+        statusBadge.textContent = data.configured ? 'Not Connected' : 'Not Configured';
+        statusBadge.className = 'badge badge-warning';
+        
+        document.getElementById('gdriveSetupPanel').style.display = 'block';
+        document.getElementById('gdriveConnectedPanel').style.display = 'none';
+      }
+      
+    } catch (e) {
+      console.error('Failed to load Google Drive status:', e);
+    }
+  }
+  
+  // Sync Status
+  async function loadSyncStatus() {
+    try {
+      // Load stats
+      const statsRes = await fetch('/api/v1/storage/sync/status');
+      const stats = await statsRes.json();
+      
+      document.getElementById('statTotalDocs').textContent = stats.total_tracked;
+      document.getElementById('statSynced').textContent = stats.by_status.synced || 0;
+      document.getElementById('statPending').textContent = stats.by_status.pending || 0;
+      document.getElementById('statFailed').textContent = stats.by_status.failed || 0;
+      
+      // Load pending documents
+      const docsRes = await fetch('/api/v1/storage/sync/documents');
+      const docs = await docsRes.json();
+      
+      renderPendingDocuments(docs.documents || []);
+      
+    } catch (e) {
+      console.error('Failed to load sync status:', e);
+    }
+  }
+  
+  function renderPendingDocuments(documents) {
+    const tbody = document.getElementById('pendingDocumentsTbody');
+    
+    if (!documents || documents.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">No documents pending sync</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = documents.map(doc => `
+      <tr>
+        <td>${escapeHtml(doc.title)}</td>
+        <td>${escapeHtml(doc.folder)}</td>
+        <td><span class="status-${doc.status}">${doc.status}</span></td>
+        <td>${doc.last_attempt ? formatDate(doc.last_attempt) : '-'}</td>
+        <td>
+          <button class="btn btn-xs btn-primary" onclick="syncDocument('${doc.id}')">Sync</button>
+          <button class="btn btn-xs btn-secondary" onclick="forceSync('${doc.id}')">Force</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  
+  // Actions
+  window.connectGoogleDrive = async function() {
+    const credentials = document.getElementById('credentialsJson').value;
+    if (!credentials.trim()) {
+      alert('Please paste your credentials JSON');
+      return;
+    }
+    
+    const btn = document.getElementById('connectGdriveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Connecting...';
+    
+    try {
+      const res = await fetch('/api/v1/storage/google-drive/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          credentials_json: credentials,
+          create_folder: true,
+          folder_name: 'Cyber Ronin Documents'
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        showNotification('Google Drive connected successfully!', 'success');
+        loadGoogleDriveStatus();
+      } else {
+        showNotification(data.error || 'Connection failed', 'error');
+      }
+    } catch (e) {
+      showNotification('Connection failed: ' + e.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Connect Google Drive';
+    }
+  };
+  
+  window.testConnection = async function() {
+    try {
+      const res = await fetch('/api/v1/storage/google-drive/test', { method: 'POST' });
+      const data = await res.json();
+      
+      if (data.success) {
+        showNotification('Connection test successful!', 'success');
+      } else {
+        showNotification(data.error || 'Connection test failed', 'error');
+      }
+    } catch (e) {
+      showNotification('Test failed: ' + e.message, 'error');
+    }
+  };
+  
+  window.disconnectGoogleDrive = async function() {
+    if (!confirm('Are you sure you want to disconnect Google Drive?')) return;
+    
+    try {
+      const res = await fetch('/api/v1/storage/google-drive', { method: 'DELETE' });
+      const data = await res.json();
+      
+      if (data.success) {
+        showNotification('Google Drive disconnected', 'success');
+        loadGoogleDriveStatus();
+      }
+    } catch (e) {
+      showNotification('Disconnect failed: ' + e.message, 'error');
+    }
+  };
+  
+  window.openDriveFolder = function() {
+    const url = document.getElementById('gdriveFolderUrl').querySelector('a')?.href;
+    if (url) window.open(url, '_blank');
+  };
+  
+  window.syncAllPending = async function() {
+    if (!confirm('Sync all pending documents to Google Drive?')) return;
+    
+    try {
+      const res = await fetch('/api/v1/storage/sync/all', { method: 'POST' });
+      const data = await res.json();
+      
+      showNotification(`Synced: ${data.synced}, Failed: ${data.failed}, Skipped: ${data.skipped}`, 'success');
+      loadSyncStatus();
+    } catch (e) {
+      showNotification('Sync failed: ' + e.message, 'error');
+    }
+  };
+  
+  window.syncDocument = async function(docId) {
+    try {
+      const res = await fetch(`/api/v1/storage/sync/${docId}`, { method: 'POST' });
+      const data = await res.json();
+      
+      if (data.success) {
+        showNotification('Document synced!', 'success');
+        loadSyncStatus();
+      } else {
+        showNotification(data.error || 'Sync failed', 'error');
+      }
+    } catch (e) {
+      showNotification('Sync failed: ' + e.message, 'error');
+    }
+  };
+  
+  window.forceSync = async function(docId) {
+    if (!confirm('Force re-sync this document?')) return;
+    
+    try {
+      const res = await fetch(`/api/v1/storage/sync/${docId}/force`, { method: 'POST' });
+      const data = await res.json();
+      
+      if (data.success) {
+        showNotification('Document force-synced!', 'success');
+        loadSyncStatus();
+      } else {
+        showNotification(data.error || 'Force sync failed', 'error');
+      }
+    } catch (e) {
+      showNotification('Force sync failed: ' + e.message, 'error');
+    }
+  };
+  
+  window.showCredentialsTemplate = async function() {
+    try {
+      const res = await fetch('/api/v1/storage/google-drive/template');
+      const data = await res.json();
+      
+      document.getElementById('templateContent').textContent = JSON.stringify(data.template, null, 2);
+      
+      const instructionsList = document.getElementById('templateInstructions');
+      instructionsList.innerHTML = data.instructions.map(i => `<li>${i}</li>`).join('');
+      
+      document.getElementById('templateModal').style.display = 'flex';
+    } catch (e) {
+      console.error('Failed to load template:', e);
+    }
+  };
+  
+  window.closeTemplateModal = function() {
+    document.getElementById('templateModal').style.display = 'none';
+  };
+  
+  // Helpers
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  function formatDate(isoString) {
+    const date = new Date(isoString);
+    return date.toLocaleString('en-US', { 
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
+    });
+  }
+  
+  function showNotification(message, type = 'info') {
+    // Reuse notification from documents.js or create new
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#6366f1'};
+      color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 9999;
+      font-size: 14px;
+    `;
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 3000);
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,1629 @@
+{% extends "ui/base.html" %}
+{% block title %}Production Workspace — Cyber Ronin Control{% endblock %}
+{% block nav_projects %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <a href="/ui/projects" class="breadcrumb-item">Productions</a>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current" id="ws-breadcrumb">Loading…</span>
+</nav>
+
+<div id="page-error" style="display:none; color:var(--red); margin-bottom:12px; font-size:13px;"></div>
+
+<!-- ── Project Header ─────────────────────────────────────────────── -->
+<div class="toolbar" style="align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:8px;">
+  <div class="toolbar-left" style="flex-direction:column; align-items:flex-start; gap:6px;">
+    <h1 class="page-title" id="ws-title">Loading…</h1>
+    <div id="ws-type-tags" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+  </div>
+  <div class="toolbar-right" id="ws-actions"></div>
+</div>
+
+<!-- ── Meta Row ───────────────────────────────────────────────────── -->
+<div id="ws-meta" class="project-meta-row"></div>
+
+<!-- ── Tab Card ───────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-body" style="padding:0;">
+
+    <!-- Tab nav -->
+    <div class="tab-nav tab-nav-page" role="tablist">
+      <button class="tab-btn active" role="tab" onclick="switchTab('overview')"     id="tab-overview">Overview</button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('schedule')"     id="tab-schedule">Schedule</button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('breakdown')"    id="tab-breakdown">Breakdown <span id="scene-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('crew')"         id="tab-crew">Crew <span id="crew-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('deliverables')" id="tab-deliverables">Deliverables <span id="del-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('budget')"       id="tab-budget">Budget</button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('callsheets')"   id="tab-callsheets">Call Sheets <span id="cs-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('phases')"       id="tab-phases">Phases</button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('locations')"    id="tab-locations">Locations <span id="loc-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+      <button class="tab-btn"        role="tab" onclick="switchTab('cast')"         id="tab-cast">Cast <span id="cast-tab-count" class="badge badge-gray" style="margin-left:4px; font-size:9px;">0</span></button>
+    </div>
+
+    <div class="tab-content">
+
+      <!-- ── OVERVIEW ─────────────────────────────────────────────── -->
+      <div class="tab-pane active" id="pane-overview">
+
+        <!-- Phase bar -->
+        <div class="phase-progress" id="phase-progress-wrap" style="display:none;">
+          <div class="section-label">Production Phases</div>
+          <div class="phase-bar" id="overview-phase-bar"></div>
+          <div class="phase-labels" id="overview-phase-labels"></div>
+        </div>
+
+        <!-- Stat chips -->
+        <div class="stat-chips" id="overview-stats"></div>
+
+        <!-- Upcoming milestones -->
+        <div class="section-label" style="margin-top:16px; margin-bottom:8px;">Upcoming Milestones</div>
+        <div class="ms-timeline" id="overview-milestones">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── SCHEDULE ───────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-schedule">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">All Milestones</div>
+          <button class="btn btn-secondary btn-sm" id="add-ms-toggle" onclick="toggleAddMs()">+ Add Milestone</button>
+        </div>
+
+        <div id="ms-form" class="inline-form" style="display:none;">
+          <div class="inline-form-grid-3">
+            <div>
+              <label class="form-label">Title *</label>
+              <input type="text" id="ms-title" class="input" style="width:100%;" placeholder="e.g. Crew contracts signed">
+            </div>
+            <div>
+              <label class="form-label">Due Date</label>
+              <input type="date" id="ms-due" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Owner</label>
+              <input type="text" id="ms-owner" class="input" style="width:100%;" placeholder="Name">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitMilestone()">Add</button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAddMs()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="milestones-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── CALL SHEETS ─────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-callsheets">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Versioned Call Sheets</div>
+          <button class="btn btn-secondary btn-sm" id="gen-btn" onclick="toggleGenerate()" style="display:none;">+ Create Call Sheet</button>
+        </div>
+
+        <div id="gen-form" class="inline-form" style="display:none;">
+          <div class="inline-form-grid-3">
+            <div>
+              <label class="form-label">Milestone *</label>
+              <select id="gen-milestone" class="input" style="width:100%;"><option value="">Select milestone…</option></select>
+            </div>
+            <div>
+              <label class="form-label">Shoot Date *</label>
+              <input type="date" id="gen-date" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">General Call Time</label>
+              <input type="time" id="gen-call-time" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitGenerate()">Create Draft</button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleGenerate()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="callsheets-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── BREAKDOWN ───────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-breakdown">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Script / Scene Breakdown</div>
+          <button class="btn btn-secondary btn-sm" id="add-scene-toggle" onclick="toggleAddScene()">+ Add Scene</button>
+        </div>
+
+        <div id="scene-form" class="inline-form" style="display:none;">
+          <div class="inline-form-grid-3">
+            <div>
+              <label class="form-label">Scene # *</label>
+              <input type="text" id="sc-number" class="input" style="width:100%;" placeholder="1, 2A, 12…">
+            </div>
+            <div>
+              <label class="form-label">INT / EXT *</label>
+              <select id="sc-int-ext" class="input" style="width:100%;">
+                <option value="INT">INT</option>
+                <option value="EXT">EXT</option>
+                <option value="INT/EXT">INT/EXT</option>
+                <option value="EXT/INT">EXT/INT</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">D / N *</label>
+              <select id="sc-day-night" class="input" style="width:100%;">
+                <option value="D">D — Day</option>
+                <option value="N">N — Night</option>
+                <option value="D/N">D/N</option>
+                <option value="N/D">N/D</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Location *</label>
+              <input type="text" id="sc-location" class="input" style="width:100%;" placeholder="e.g. Office lobby">
+            </div>
+            <div>
+              <label class="form-label">Pages</label>
+              <input type="number" id="sc-pages" class="input" style="width:100%;" placeholder="1.5" step="0.125" min="0">
+            </div>
+            <div>
+              <label class="form-label">Shoot Day</label>
+              <input type="number" id="sc-shoot-day" class="input" style="width:100%;" placeholder="1" min="1">
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Description *</label>
+            <input type="text" id="sc-description" class="input" style="width:100%;" placeholder="Brief scene action / summary">
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitScene()">Add Scene</button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAddScene()">Cancel</button>
+          </div>
+        </div>
+
+        <!-- View toggle -->
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button class="btn btn-ghost btn-sm" id="view-list-btn" onclick="setSceneView('list')">List</button>
+          <button class="btn btn-ghost btn-sm" id="view-sched-btn" onclick="setSceneView('schedule')" style="opacity:0.4;">By Shoot Day</button>
+        </div>
+
+        <div id="breakdown-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── CREW ─────────────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-crew">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Project Crew Roster</div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAddCrew()">+ Add Crew Member</button>
+        </div>
+
+        <!-- Crew summary bar -->
+        <div id="crew-summary-bar" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;"></div>
+
+        <!-- Add crew form -->
+        <div id="add-crew-form" class="inline-form" style="display:none;">
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Name *</label>
+              <input id="crew-name" class="input" style="width:100%;" placeholder="Full name">
+            </div>
+            <div>
+              <label class="form-label">Role *</label>
+              <input id="crew-role" class="input" style="width:100%;" placeholder="e.g. DP, Gaffer">
+            </div>
+            <div>
+              <label class="form-label">Department *</label>
+              <select id="crew-dept" class="input" style="width:100%;">
+                <option value="">— select —</option>
+                <option>directing</option><option>producing</option><option>camera</option>
+                <option>sound</option><option>lighting</option><option>grip</option>
+                <option>electric</option><option>art</option><option>wardrobe</option>
+                <option>makeup</option><option>post</option><option>other</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Contract Type</label>
+              <select id="crew-contract-type" class="input" style="width:100%;">
+                <option value="">— none —</option>
+                <option value="deal_memo">Deal Memo</option><option value="buyout">Buyout</option>
+                <option value="weekly">Weekly</option><option value="daily">Daily</option>
+                <option value="flat_fee">Flat Fee</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Contract Status</label>
+              <select id="crew-contract-status" class="input" style="width:100%;">
+                <option value="pending">Pending</option><option value="offered">Offered</option>
+                <option value="signed">Signed</option><option value="declined">Declined</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Day Rate ($)</label>
+              <input id="crew-day-rate" class="input" type="number" min="0" step="0.01" style="width:100%;" placeholder="0.00">
+            </div>
+            <div>
+              <label class="form-label">Weekly Rate ($)</label>
+              <input id="crew-weekly-rate" class="input" type="number" min="0" step="0.01" style="width:100%;" placeholder="0.00">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Email</label>
+              <input id="crew-email" class="input" type="email" style="width:100%;" placeholder="name@example.com">
+            </div>
+            <div>
+              <label class="form-label">Phone</label>
+              <input id="crew-phone" class="input" style="width:100%;" placeholder="+1 555 000 0000">
+            </div>
+            <div>
+              <label class="form-label">Start Date</label>
+              <input id="crew-start" class="input" type="date" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">End Date</label>
+              <input id="crew-end" class="input" type="date" style="width:100%;">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Union Affiliation</label>
+              <input id="crew-union" class="input" style="width:100%;" placeholder="SAG, IATSE, etc.">
+            </div>
+            <div>
+              <label class="form-label">Notes</label>
+              <input id="crew-notes" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitCrewMember()">Add Member</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleAddCrew()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="crew-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── DELIVERABLES ─────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-deliverables">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Project Deliverables</div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAddDeliverable()">+ Add Deliverable</button>
+        </div>
+
+        <div id="add-deliverable-form" class="inline-form" style="display:none;">
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Title *</label>
+              <input id="del-title" class="input" style="width:100%;" placeholder="e.g. 30s broadcast cut">
+            </div>
+            <div>
+              <label class="form-label">Platform *</label>
+              <select id="del-platform" class="input" style="width:100%;">
+                <option value="">— select —</option>
+                <option>broadcast</option><option>cinema</option><option>streaming</option>
+                <option>social</option><option>web</option><option>archive</option><option>internal</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Format</label>
+              <input id="del-format" class="input" style="width:100%;" placeholder="ProRes, H.264…">
+            </div>
+            <div>
+              <label class="form-label">Resolution</label>
+              <input id="del-resolution" class="input" style="width:100%;" placeholder="1920x1080">
+            </div>
+            <div>
+              <label class="form-label">Frame Rate</label>
+              <input id="del-frame-rate" class="input" style="width:100%;" placeholder="23.976">
+            </div>
+            <div>
+              <label class="form-label">Aspect Ratio</label>
+              <input id="del-aspect" class="input" style="width:100%;" placeholder="16:9">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Duration (sec)</label>
+              <input id="del-duration" class="input" type="number" min="0" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Deadline</label>
+              <input id="del-deadline" class="input" type="date" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Assigned To</label>
+              <input id="del-assigned" class="input" style="width:100%;" placeholder="Name or team">
+            </div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label class="form-label">Notes</label>
+            <input id="del-notes" class="input" style="width:100%;">
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitDeliverable()">Add Deliverable</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleAddDeliverable()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="deliverables-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── BUDGET ───────────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-budget">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Line-item Budget</div>
+          <button class="btn btn-secondary btn-sm" id="add-line-toggle" onclick="toggleAddLine()">+ Add Line</button>
+        </div>
+
+        <div id="budget-summary" style="display:none; margin-bottom:16px;"></div>
+
+        <div id="budget-form" class="inline-form" style="display:none;">
+          <div class="inline-form-grid-3">
+            <div>
+              <label class="form-label">Category *</label>
+              <select id="bl-category" class="input" style="width:100%;">
+                <option value="above_the_line">Above the Line</option>
+                <option value="below_the_line">Below the Line</option>
+                <option value="equipment">Equipment</option>
+                <option value="locations">Locations</option>
+                <option value="post_production">Post Production</option>
+                <option value="travel_living">Travel &amp; Living</option>
+                <option value="insurance_legal">Insurance / Legal</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Description *</label>
+              <input type="text" id="bl-description" class="input" style="width:100%;" placeholder="e.g. Director fee">
+            </div>
+            <div>
+              <label class="form-label">Unit</label>
+              <input type="text" id="bl-unit" class="input" style="width:100%;" placeholder="day / week / flat">
+            </div>
+            <div>
+              <label class="form-label">Qty *</label>
+              <input type="number" id="bl-qty" class="input" style="width:100%;" value="1" min="0" step="0.5">
+            </div>
+            <div>
+              <label class="form-label">Rate *</label>
+              <input type="number" id="bl-rate" class="input" style="width:100%;" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div>
+              <label class="form-label">Actual Cost</label>
+              <input type="number" id="bl-actual" class="input" style="width:100%;" placeholder="0.00" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitBudgetLine()">Add Line</button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAddLine()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="budget-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── PHASES ─────────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-phases">
+        <div id="phases-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+      </div>
+
+      <!-- ── LOCATIONS ──────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-locations">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Shoot Locations &amp; Permits</div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAddLocation()">+ Add Location</button>
+        </div>
+
+        <div id="permit-summary" style="display:none; margin-bottom:16px;"></div>
+
+        <div id="add-location-form" class="inline-form" style="display:none;">
+          <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Location Name *</label>
+              <input id="loc-name" class="input" style="width:100%;" placeholder="e.g. Warehouse District – Stage A">
+            </div>
+            <div>
+              <label class="form-label">Type</label>
+              <select id="loc-type" class="input" style="width:100%;">
+                <option value="primary">Primary</option>
+                <option value="secondary">Secondary</option>
+                <option value="base_camp">Base Camp</option>
+                <option value="unit_base">Unit Base</option>
+                <option value="holding">Holding</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Permit Status</label>
+              <select id="loc-permit" class="input" style="width:100%;">
+                <option value="not_required">Not Required</option>
+                <option value="pending">Pending</option>
+                <option value="applied">Applied</option>
+                <option value="approved">Approved</option>
+                <option value="denied">Denied</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Address</label>
+              <input id="loc-address" class="input" style="width:100%;" placeholder="Street address">
+            </div>
+            <div>
+              <label class="form-label">City</label>
+              <input id="loc-city" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Country</label>
+              <input id="loc-country" class="input" style="width:100%;" placeholder="e.g. US">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Contact Name</label>
+              <input id="loc-contact-name" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Contact Phone</label>
+              <input id="loc-contact-phone" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Contact Email</label>
+              <input id="loc-contact-email" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label class="form-label">Permit Notes</label>
+            <input id="loc-permit-notes" class="input" style="width:100%;" placeholder="Permit authority, reference number…">
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Parking Notes</label>
+              <input id="loc-parking" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Access Notes</label>
+              <input id="loc-access" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitLocation()">Add Location</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleAddLocation()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="locations-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+      <!-- ── CAST ──────────────────────────────────────────────── -->
+      <div class="tab-pane" id="pane-cast">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div class="section-label">Cast Roster</div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAddCastMember()">+ Add Cast Member</button>
+        </div>
+
+        <div id="cast-summary-bar" style="display:none; margin-bottom:16px;"></div>
+
+        <div id="add-cast-form" class="inline-form" style="display:none;">
+          <div style="display:grid; grid-template-columns:2fr 2fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Actor Name *</label>
+              <input id="cast-name" class="input" style="width:100%;" placeholder="e.g. Jane Smith">
+            </div>
+            <div>
+              <label class="form-label">Character Name</label>
+              <input id="cast-character" class="input" style="width:100%;" placeholder="e.g. Detective Mori">
+            </div>
+            <div>
+              <label class="form-label">Role Type</label>
+              <select id="cast-role-type" class="input" style="width:100%;">
+                <option value="lead">Lead</option>
+                <option value="supporting" selected>Supporting</option>
+                <option value="day_player">Day Player</option>
+                <option value="stunt">Stunt</option>
+                <option value="voice">Voice</option>
+                <option value="extra">Extra</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Status</label>
+              <select id="cast-status" class="input" style="width:100%;">
+                <option value="enquiry" selected>Enquiry</option>
+                <option value="offered">Offered</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="declined">Declined</option>
+                <option value="released">Released</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Union Status</label>
+              <select id="cast-union" class="input" style="width:100%;">
+                <option value="">— none —</option>
+                <option value="union">Union</option>
+                <option value="non_union">Non-Union</option>
+                <option value="sag">SAG</option>
+                <option value="equity">Equity</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Day Rate ($)</label>
+              <input id="cast-day-rate" class="input" type="number" min="0" step="50" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Guaranteed Days</label>
+              <input id="cast-guar-days" class="input" type="number" min="0" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Agent Name</label>
+              <input id="cast-agent-name" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Agent Email</label>
+              <input id="cast-agent-email" class="input" type="email" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Agent Phone</label>
+              <input id="cast-agent-phone" class="input" style="width:100%;">
+            </div>
+            <div>
+              <label class="form-label">Notes</label>
+              <input id="cast-notes" class="input" style="width:100%;">
+            </div>
+          </div>
+          <div class="inline-form-actions">
+            <button class="btn btn-primary btn-sm" onclick="submitCastMember()">Add Cast Member</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleAddCastMember()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="cast-body">
+          <div class="section-empty">Loading…</div>
+        </div>
+
+      </div>
+
+    </div><!-- /tab-content -->
+  </div><!-- /card-body -->
+</div><!-- /card -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PROJECT_ID = {{ project_id | tojson }};
+let _project = null;
+
+/* ── Tab switcher ─────────────────────────────────────────────────── */
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('pane-' + name).classList.add('active');
+}
+
+(async function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+  const orgId = auth.org_id;
+
+  async function load() {
+    try {
+      _project = await CRC.getProject(orgId, PROJECT_ID);
+      if (!_project) {
+        document.getElementById('ws-title').textContent = 'Project not found';
+        return;
+      }
+
+      const p = _project;
+
+      // ── Header ─────────────────────────────────────────────────
+      document.getElementById('ws-title').textContent = p.name;
+      const bcEl = document.getElementById('ws-breadcrumb');
+      if (bcEl) bcEl.textContent = p.name;
+
+      const typeTags = document.getElementById('ws-type-tags');
+      typeTags.innerHTML = `
+        <span class="badge badge-gray" style="opacity:0.7;">${p.production_type.replace(/_/g,' ').toUpperCase()}</span>
+        <span class="badge badge-gray" style="opacity:0.7;">${p.scale.toUpperCase()}</span>
+        <span class="badge ${CRC.projectStatusBadge(p.status)}">${p.status.replace(/_/g,' ').toUpperCase()}</span>`;
+
+      const meta = document.getElementById('ws-meta');
+      const metaItems = [];
+      if (p.client_name)          metaItems.push({ label:'Client',   val: p.client_name });
+      if (p.producer_name)        metaItems.push({ label:'Producer', val: p.producer_name });
+      if (p.production_manager)   metaItems.push({ label:'PM',       val: p.production_manager });
+      if (p.executive_producer)   metaItems.push({ label:'EP',       val: p.executive_producer });
+      if (p.start_date)           metaItems.push({ label:'Start',    val: CRC.escHtml(p.start_date) });
+      if (p.target_delivery_date) metaItems.push({ label:'Delivery', val: CRC.escHtml(p.target_delivery_date) });
+      if (p.budget_total)         metaItems.push({ label:'Budget',   val: `$${Number(p.budget_total).toLocaleString()} ${p.currency}` });
+      if (p.internal_code)        metaItems.push({ label:'Code',     val: p.internal_code });
+      meta.innerHTML = metaItems.map(m => `
+        <div class="workspace-meta-item">
+          <div class="workspace-meta-label">${m.label}</div>
+          <div class="workspace-meta-val">${CRC.escHtml(String(m.val))}</div>
+        </div>`).join('');
+
+      // Actions
+      const actions = document.getElementById('ws-actions');
+      let actHtml = '';
+      if (p.status !== 'closed' && p.status !== 'archived') {
+        actHtml += `<button class="btn btn-secondary btn-sm" onclick="closeProject()">Close Production</button>`;
+      }
+      actions.innerHTML = actHtml;
+
+      // cs tab count
+      document.getElementById('cs-tab-count').textContent = p.call_sheet_count ?? 0;
+
+      // Show generate button if project is open
+      if (p.status !== 'closed' && p.status !== 'archived') {
+        document.getElementById('gen-btn').style.display = '';
+      }
+
+      // ── Overview tab ───────────────────────────────────────────
+      renderOverview(p);
+
+      // ── Schedule tab ───────────────────────────────────────────
+      renderMilestones(p.milestones || []);
+
+      // ── Phases tab ─────────────────────────────────────────────
+      renderPhases(p.phases || []);
+
+      // ── Call Sheets tab ────────────────────────────────────────
+      await loadCallSheets();
+
+    } catch (err) {
+      document.getElementById('page-error').textContent = 'Failed to load: ' + err.message;
+      document.getElementById('page-error').style.display = 'block';
+    }
+  }
+
+  // ── OVERVIEW ──────────────────────────────────────────────────────
+  function renderOverview(p) {
+    const phases    = p.phases || [];
+    const milestones = p.milestones || [];
+
+    // Phase bar
+    if (phases.length) {
+      document.getElementById('phase-progress-wrap').style.display = '';
+      const SHORT = { development:'DEV', pre_production:'PRE', production:'PROD',
+                      post_production:'POST', delivery:'DEL', archive:'ARC', finance:'FIN', legal:'LEG' };
+      const bar = document.getElementById('overview-phase-bar');
+      const lbl = document.getElementById('overview-phase-labels');
+      bar.innerHTML = phases.map(ph =>
+        `<div class="phase-seg ${ph.status}" title="${ph.phase}: ${ph.status}"></div>`
+      ).join('');
+      lbl.innerHTML = phases.map(ph =>
+        `<div class="phase-label">${SHORT[ph.phase] || ph.phase.slice(0,3).toUpperCase()}</div>`
+      ).join('');
+    }
+
+    // Stat chips
+    const completedPhases  = phases.filter(ph => ph.status === 'complete').length;
+    const activeMilestones = milestones.filter(m => m.status === 'in_progress').length;
+    const openMilestones   = milestones.filter(m => m.status === 'not_started').length;
+    const completedMs      = milestones.filter(m => m.status === 'complete').length;
+
+    let daysLeft = '—';
+    if (p.target_delivery_date) {
+      const d = Math.ceil((new Date(p.target_delivery_date) - new Date()) / 86400000);
+      daysLeft = d < 0 ? 'OVERDUE' : d;
+    }
+
+    document.getElementById('overview-stats').innerHTML = `
+      <div class="stat-chip">
+        <div class="stat-chip-val">${completedPhases}/${phases.length}</div>
+        <div class="stat-chip-lbl">Phases Done</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-val">${completedMs}/${milestones.length}</div>
+        <div class="stat-chip-lbl">Milestones</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-val">${p.call_sheet_count ?? 0}</div>
+        <div class="stat-chip-lbl">Call Sheets</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-chip-val" style="${typeof daysLeft === 'number' && daysLeft < 14 ? 'color:var(--red)' : ''}">${daysLeft}</div>
+        <div class="stat-chip-lbl">Days to Delivery</div>
+      </div>
+      ${activeMilestones > 0 ? `<div class="stat-chip"><div class="stat-chip-val" style="color:var(--yellow);">${activeMilestones}</div><div class="stat-chip-lbl">In Progress</div></div>` : ''}
+    `;
+
+    // Upcoming milestones (first 6, not complete/skipped)
+    const upcoming = milestones
+      .filter(m => m.status !== 'complete' && m.status !== 'skipped')
+      .sort((a,b) => {
+        if (!a.due_date) return 1;
+        if (!b.due_date) return -1;
+        return new Date(a.due_date) - new Date(b.due_date);
+      })
+      .slice(0, 6);
+
+    const msEl = document.getElementById('overview-milestones');
+    if (!upcoming.length) {
+      msEl.innerHTML = '<div class="section-empty">No upcoming milestones. <button class="btn btn-ghost btn-sm" onclick="switchTab(\'schedule\')">Go to Schedule →</button></div>';
+      return;
+    }
+    msEl.innerHTML = upcoming.map(m => `
+      <div class="ms-timeline-item">
+        <div class="ms-dot ${m.status}"></div>
+        <div class="ms-title">${CRC.escHtml(m.title)}</div>
+        ${m.owner ? `<div style="font-size:11px; color:var(--text-secondary);">${CRC.escHtml(m.owner)}</div>` : ''}
+        <div class="ms-due">
+          ${m.due_date ? CRC.escHtml(m.due_date) : '—'}
+          <span class="badge ${CRC.milestoneStatusBadge(m.status)}" style="font-size:9px; margin-left:4px;">${m.status.replace(/_/g,' ').toUpperCase()}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── PHASES ────────────────────────────────────────────────────────
+  function renderPhases(phases) {
+    const el = document.getElementById('phases-body');
+    if (!phases.length) {
+      el.innerHTML = '<div class="section-empty">No phases configured.</div>';
+      return;
+    }
+    const rows = phases.map(ph => `
+      <tr>
+        <td style="font-weight:600;">${ph.phase.replace(/_/g,' ').toUpperCase()}</td>
+        <td><span class="badge ${CRC.phaseStatusBadge(ph.status)}">${ph.status.replace(/_/g,' ')}</span></td>
+        <td class="td-secondary">${ph.start_date || '—'}</td>
+        <td class="td-secondary">${ph.end_date || '—'}</td>
+        <td class="td-secondary">${ph.owner || '—'}</td>
+      </tr>`).join('');
+    el.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Phase</th><th>Status</th><th>Start</th><th>End</th><th>Owner</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // ── MILESTONES ────────────────────────────────────────────────────
+  function renderMilestones(milestones) {
+    const el = document.getElementById('milestones-body');
+    if (!milestones.length) {
+      el.innerHTML = '<div class="section-empty">No milestones yet. Add one to track key deliverables.</div>';
+      return;
+    }
+    // Sort by due_date asc, nulls last
+    const sorted = [...milestones].sort((a,b) => {
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return new Date(a.due_date) - new Date(b.due_date);
+    });
+    const rows = sorted.map(m => `
+      <tr id="ms-row-${CRC.escHtml(m.id)}">
+        <td style="font-weight:500;">${CRC.escHtml(m.title)}</td>
+        <td><span class="badge ${CRC.milestoneStatusBadge(m.status)}">${m.status.replace(/_/g,' ')}</span></td>
+        <td class="td-secondary">${m.due_date || '—'}</td>
+        <td class="td-secondary">${m.owner || '—'}</td>
+        <td>
+          ${m.status !== 'complete' && m.status !== 'skipped' ? `<button class="btn btn-secondary btn-sm" onclick="completeMs('${CRC.escHtml(m.id)}')">✓ Done</button>` : ''}
+          <button class="btn btn-ghost btn-sm" style="color:var(--red);" onclick="deleteMs('${CRC.escHtml(m.id)}')">✕</button>
+        </td>
+      </tr>`).join('');
+    el.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Milestone</th><th>Status</th><th>Due</th><th>Owner</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
+
+  // ── CALL SHEETS ───────────────────────────────────────────────────
+  async function loadCallSheets() {
+    const el = document.getElementById('callsheets-body');
+    try {
+      const sheets = await CRC.getProjectCallSheets(orgId, PROJECT_ID);
+      if (!sheets || !sheets.length) {
+        el.innerHTML = '<div class="section-empty">No call sheets yet. Use "+ Create Call Sheet" to generate a versioned draft from a milestone.</div>';
+        return;
+      }
+      const rows = sheets.map(cs => `
+        <tr>
+          <td>
+            <a href="/ui/call-sheets/${CRC.escHtml(cs.id)}" style="font-weight:600;">v${cs.version}</a>
+          </td>
+          <td><span class="badge ${CRC.csStatusBadge(cs.cs_status)}">${(cs.cs_status||'draft').toUpperCase()}</span></td>
+          <td class="td-secondary">${CRC.escHtml(cs.shoot_date || cs.shooting_day_id || '—')}</td>
+          <td class="td-secondary">${cs.generated_at ? CRC.formatDate(cs.generated_at) : '—'}</td>
+          <td class="td-secondary">${cs.locked_at ? CRC.formatDate(cs.locked_at) : '—'}</td>
+          <td>
+            <a href="/ui/call-sheets/${CRC.escHtml(cs.id)}" class="btn btn-secondary btn-sm">Open</a>
+            <a href="/call-sheets/${CRC.escHtml(cs.id)}/pdf" class="btn btn-ghost btn-sm" target="_blank">PDF</a>
+          </td>
+        </tr>`).join('');
+      el.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Version</th><th>Status</th><th>Shoot Date</th><th>Generated</th><th>Locked</th><th></th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    } catch (_) {
+      el.innerHTML = '<div class="section-empty">Could not load call sheets.</div>';
+    }
+  }
+
+  // ── Milestone actions ─────────────────────────────────────────────
+  window.toggleAddMs = function() {
+    const f = document.getElementById('ms-form');
+    const open = f.style.display === 'none' || !f.style.display;
+    f.style.display = open ? 'block' : 'none';
+    if (open) document.getElementById('ms-title').focus();
+  };
+
+  window.submitMilestone = async function() {
+    const title = document.getElementById('ms-title').value.trim();
+    if (!title) return;
+    const payload = { title };
+    const due = document.getElementById('ms-due').value;
+    if (due) payload.due_date = due;
+    const owner = document.getElementById('ms-owner').value.trim();
+    if (owner) payload.owner = owner;
+    try {
+      await CRC.addMilestone(orgId, PROJECT_ID, payload);
+      document.getElementById('ms-form').style.display = 'none';
+      ['ms-title','ms-due','ms-owner'].forEach(id => document.getElementById(id).value = '');
+      await load();
+    } catch (err) { alert('Could not add: ' + err.message); }
+  };
+
+  window.completeMs = async function(id) {
+    try {
+      await CRC.updateMilestone(orgId, PROJECT_ID, id, { status: 'complete' });
+      await load();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.deleteMs = async function(id) {
+    if (!confirm('Delete this milestone?')) return;
+    try {
+      await CRC.deleteMilestone(orgId, PROJECT_ID, id);
+      await load();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.closeProject = async function() {
+    if (!confirm('Mark this production as closed?')) return;
+    try {
+      await CRC.fetch(`/orgs/${orgId}/projects/${PROJECT_ID}`, { method: 'DELETE' });
+      window.location.href = '/ui/projects';
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── Generate call sheet ───────────────────────────────────────────
+  window.toggleGenerate = function() {
+    const f = document.getElementById('gen-form');
+    const open = f.style.display === 'none' || !f.style.display;
+    f.style.display = open ? 'block' : 'none';
+    if (open && _project) {
+      const sel = document.getElementById('gen-milestone');
+      sel.innerHTML = '<option value="">Select milestone…</option>';
+      (_project.milestones || []).forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.title + (m.due_date ? ` (${m.due_date})` : '');
+        sel.appendChild(opt);
+      });
+    }
+  };
+
+  window.submitGenerate = async function() {
+    const milestone = document.getElementById('gen-milestone').value;
+    const date      = document.getElementById('gen-date').value;
+    const callTime  = document.getElementById('gen-call-time').value;
+    if (!milestone || !date) { alert('Milestone and Shoot Date are required.'); return; }
+    const payload = { milestone_id: milestone, shoot_date: date };
+    if (callTime) payload.general_call_time = callTime;
+    try {
+      const cs = await CRC.generateCallSheet(orgId, PROJECT_ID, payload);
+      window.location.href = `/ui/call-sheets/${cs.id}`;
+    } catch (err) { alert('Could not create: ' + err.message); }
+  };
+
+  // ── BREAKDOWN ─────────────────────────────────────────────────────
+  let _scenes = [];
+  let _sceneView = 'list';
+
+  window.setSceneView = function(v) {
+    _sceneView = v;
+    document.getElementById('view-list-btn').style.opacity  = v === 'list'     ? '1' : '0.4';
+    document.getElementById('view-sched-btn').style.opacity = v === 'schedule' ? '1' : '0.4';
+    renderScenes(_scenes);
+  };
+
+  async function loadBreakdown() {
+    const el = document.getElementById('breakdown-body');
+    try {
+      _scenes = await CRC.getScenes(orgId, PROJECT_ID);
+      document.getElementById('scene-tab-count').textContent = _scenes.length;
+      renderScenes(_scenes);
+    } catch (err) {
+      el.innerHTML = `<div class="section-empty">Could not load scenes. ${CRC.escHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderScenes(scenes) {
+    const el = document.getElementById('breakdown-body');
+    if (!scenes.length) {
+      el.innerHTML = '<div class="section-empty">No scenes yet. Add your first scene to build the breakdown.</div>';
+      return;
+    }
+
+    if (_sceneView === 'schedule') {
+      // Group by shoot_day
+      const days = {};
+      for (const s of scenes) {
+        const key = s.shoot_day != null ? `Day ${s.shoot_day}` : 'Unscheduled';
+        if (!days[key]) days[key] = [];
+        days[key].push(s);
+      }
+      const sorted = Object.keys(days).sort((a, b) => {
+        if (a === 'Unscheduled') return 1;
+        if (b === 'Unscheduled') return -1;
+        return parseInt(a.split(' ')[1]) - parseInt(b.split(' ')[1]);
+      });
+      el.innerHTML = sorted.map(day => {
+        const dayScenes = days[day];
+        const pages = dayScenes.reduce((s, sc) => s + (parseFloat(sc.pages) || 0), 0);
+        const rows = _sceneRows(dayScenes);
+        return `
+          <div style="margin-bottom:20px;">
+            <div class="section-label" style="display:flex; justify-content:space-between;">
+              <span>${CRC.escHtml(day)}</span>
+              <span style="font-weight:400;">${pages.toFixed(2)} pages</span>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>#</th><th>I/E</th><th>Location</th><th>Description</th><th>D/N</th><th>Pg</th><th></th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table></div>
+          </div>`;
+      }).join('');
+    } else {
+      el.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>I/E</th><th>Location</th><th>Description</th><th>D/N</th><th>Pg</th><th>Day</th><th></th></tr></thead>
+        <tbody>${_sceneRows(scenes, true)}</tbody>
+      </table></div>`;
+    }
+  }
+
+  function _sceneRows(scenes, showDay = false) {
+    return scenes.map(s => `
+      <tr id="scene-row-${CRC.escHtml(s.id)}">
+        <td style="font-weight:600;">${CRC.escHtml(s.scene_number)}</td>
+        <td><span class="badge badge-gray" style="font-size:9px;">${CRC.escHtml(s.int_ext)}</span></td>
+        <td style="font-weight:500;">${CRC.escHtml(s.location)}</td>
+        <td class="td-secondary" style="max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${CRC.escHtml(s.description)}</td>
+        <td><span class="badge badge-gray" style="font-size:9px;">${CRC.escHtml(s.day_night)}</span></td>
+        <td class="td-secondary">${s.pages != null ? parseFloat(s.pages).toFixed(2) : '—'}</td>
+        ${showDay ? `<td class="td-secondary">${s.shoot_day != null ? 'Day ' + s.shoot_day : '—'}</td>` : ''}
+        <td><button class="btn btn-ghost btn-sm" style="color:var(--red);" onclick="deleteSceneRow('${CRC.escHtml(s.id)}')">✕</button></td>
+      </tr>`).join('');
+  }
+
+  window.toggleAddScene = function() {
+    const f = document.getElementById('scene-form');
+    const open = f.style.display === 'none' || !f.style.display;
+    f.style.display = open ? 'block' : 'none';
+    if (open) document.getElementById('sc-number').focus();
+  };
+
+  window.submitScene = async function() {
+    const num = document.getElementById('sc-number').value.trim();
+    const loc = document.getElementById('sc-location').value.trim();
+    const desc = document.getElementById('sc-description').value.trim();
+    if (!num || !loc || !desc) { alert('Scene #, Location, and Description are required.'); return; }
+    const payload = {
+      scene_number: num,
+      int_ext: document.getElementById('sc-int-ext').value,
+      location: loc,
+      description: desc,
+      day_night: document.getElementById('sc-day-night').value,
+    };
+    const pages = document.getElementById('sc-pages').value;
+    if (pages) payload.pages = parseFloat(pages);
+    const sd = document.getElementById('sc-shoot-day').value;
+    if (sd) payload.shoot_day = parseInt(sd);
+    try {
+      await CRC.createScene(orgId, PROJECT_ID, payload);
+      document.getElementById('scene-form').style.display = 'none';
+      ['sc-number','sc-location','sc-description','sc-pages','sc-shoot-day'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      await loadBreakdown();
+    } catch (err) { alert('Could not add scene: ' + err.message); }
+  };
+
+  window.deleteSceneRow = async function(id) {
+    if (!confirm('Delete this scene?')) return;
+    try {
+      await CRC.deleteScene(orgId, PROJECT_ID, id);
+      await loadBreakdown();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── BUDGET ────────────────────────────────────────────────────────
+
+  async function loadBudget() {
+    const el = document.getElementById('budget-body');
+    try {
+      const summary = await CRC.getBudget(orgId, PROJECT_ID);
+      if (!summary) return;
+      renderBudget(summary);
+    } catch (err) {
+      el.innerHTML = `<div class="section-empty">Could not load budget. ${CRC.escHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderBudget(summary) {
+    // Summary bar
+    const sumEl = document.getElementById('budget-summary');
+    const est = summary.estimated_total;
+    const act = summary.actual_total;
+    const varNum = summary.variance;
+    const varClass = varNum > 0 ? 'color:var(--red)' : varNum < 0 ? 'color:var(--green)' : '';
+    const cur = summary.currency || 'USD';
+    sumEl.style.display = '';
+    sumEl.innerHTML = `
+      <div class="stat-chips">
+        <div class="stat-chip">
+          <div class="stat-chip-val">$${est.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+          <div class="stat-chip-lbl">Estimated</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-chip-val">$${act.toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+          <div class="stat-chip-lbl">Actual</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-chip-val" style="${varClass}">${varNum >= 0 ? '+' : ''}$${Math.abs(varNum).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+          <div class="stat-chip-lbl">Variance</div>
+        </div>
+        <div class="stat-chip">
+          <div class="stat-chip-val">${summary.lines.length}</div>
+          <div class="stat-chip-lbl">Line Items</div>
+        </div>
+      </div>`;
+
+    // Lines table grouped by category
+    const el = document.getElementById('budget-body');
+    if (!summary.lines.length) {
+      el.innerHTML = '<div class="section-empty">No budget lines yet. Add your first line to start tracking costs.</div>';
+      return;
+    }
+
+    // Group lines by category
+    const cats = {};
+    for (const line of summary.lines) {
+      if (!cats[line.category]) cats[line.category] = [];
+      cats[line.category].push(line);
+    }
+
+    el.innerHTML = Object.entries(cats).map(([cat, lines]) => {
+      const catTotal = lines.reduce((s, l) => s + parseFloat(l.total), 0);
+      const rows = lines.map(l => `
+        <tr id="line-row-${CRC.escHtml(l.id)}">
+          <td style="padding-left:20px; color:var(--text-secondary);">${CRC.escHtml(l.description)}</td>
+          <td class="td-secondary">${l.unit ? CRC.escHtml(l.unit) : '—'}</td>
+          <td class="td-secondary">${parseFloat(l.qty).toFixed(2)}</td>
+          <td class="td-secondary">$${parseFloat(l.rate).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          <td style="font-weight:500;">$${parseFloat(l.total).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          <td class="td-secondary">${l.actual_cost != null ? '$' + parseFloat(l.actual_cost).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</td>
+          <td><button class="btn btn-ghost btn-sm" style="color:var(--red);" onclick="deleteLine('${CRC.escHtml(l.id)}')">✕</button></td>
+        </tr>`).join('');
+      return `
+        <tr style="background:var(--bg);">
+          <td colspan="4" style="font-weight:700; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-secondary);">${cat.replace(/_/g,' ')}</td>
+          <td style="font-weight:700;">$${catTotal.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          <td colspan="2"></td>
+        </tr>${rows}`;
+    }).join('');
+
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Description</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Total</th><th>Actual</th><th></th></tr></thead>
+      <tbody>${el.innerHTML}</tbody>
+    </table></div>`;
+  }
+
+  window.toggleAddLine = function() {
+    const f = document.getElementById('budget-form');
+    const open = f.style.display === 'none' || !f.style.display;
+    f.style.display = open ? 'block' : 'none';
+    if (open) document.getElementById('bl-description').focus();
+  };
+
+  window.submitBudgetLine = async function() {
+    const desc = document.getElementById('bl-description').value.trim();
+    const qty  = parseFloat(document.getElementById('bl-qty').value) || 1;
+    const rate = parseFloat(document.getElementById('bl-rate').value) || 0;
+    if (!desc) { alert('Description is required.'); return; }
+    const payload = {
+      category: document.getElementById('bl-category').value,
+      description: desc,
+      qty,
+      rate,
+    };
+    const unit = document.getElementById('bl-unit').value.trim();
+    if (unit) payload.unit = unit;
+    const actual = document.getElementById('bl-actual').value;
+    if (actual) payload.actual_cost = parseFloat(actual);
+    try {
+      await CRC.createBudgetLine(orgId, PROJECT_ID, payload);
+      document.getElementById('budget-form').style.display = 'none';
+      ['bl-description','bl-unit','bl-qty','bl-rate','bl-actual'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = id === 'bl-qty' ? '1' : '';
+      });
+      await loadBudget();
+    } catch (err) { alert('Could not add line: ' + err.message); }
+  };
+
+  window.deleteLine = async function(id) {
+    if (!confirm('Delete this budget line?')) return;
+    try {
+      await CRC.deleteBudgetLine(orgId, PROJECT_ID, id);
+      await loadBudget();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── Crew Roster ──────────────────────────────────────────────
+
+  async function loadCrew() {
+    try {
+      const [members, summary] = await Promise.all([
+        CRC.getCrewRoster(orgId, PROJECT_ID),
+        CRC.getCrewSummary(orgId, PROJECT_ID),
+      ]);
+      if (members !== null) renderCrew(members);
+      if (summary !== null) renderCrewSummary(summary);
+    } catch (err) { console.error('loadCrew:', err); }
+  }
+
+  function renderCrewSummary(s) {
+    const bar = document.getElementById('crew-summary-bar');
+    if (!bar) return;
+    const fmt = n => '$' + n.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0});
+    bar.innerHTML = `
+      <div class="stat-chip"><div class="stat-chip-val">${s.total}</div><div class="stat-chip-lbl">Total Crew</div></div>
+      <div class="stat-chip"><div class="stat-chip-val" style="color:var(--green)">${s.signed_count}</div><div class="stat-chip-lbl">Signed</div></div>
+      <div class="stat-chip"><div class="stat-chip-val" style="color:var(--yellow)">${s.unsigned_count}</div><div class="stat-chip-lbl">Unsigned</div></div>
+      <div class="stat-chip"><div class="stat-chip-val">${fmt(s.estimated_labor_cost)}</div><div class="stat-chip-lbl">Est. Labor</div></div>
+    `;
+    const badge = document.getElementById('crew-tab-count');
+    if (badge) badge.textContent = s.total;
+  }
+
+  function renderCrew(members) {
+    const el = document.getElementById('crew-body');
+    if (!el) return;
+    if (!members.length) {
+      el.innerHTML = '<div class="section-empty">No crew members yet. Add your first crew member above.</div>';
+      return;
+    }
+    const rows = members.map(m => {
+      const rate = m.weekly_rate ? `$${parseFloat(m.weekly_rate).toLocaleString()}/wk`
+                 : m.day_rate    ? `$${parseFloat(m.day_rate).toLocaleString()}/day`
+                 : '—';
+      const signBtn = (m.contract_status === 'pending' || m.contract_status === 'offered')
+        ? `<button class="btn btn-xs btn-ghost" onclick="signCrew('${m.id}')">Sign</button>`
+        : '';
+      return `<tr>
+        <td style="font-weight:500;">${CRC.escHtml(m.name)}</td>
+        <td class="td-secondary">${m.department}</td>
+        <td>${CRC.escHtml(m.role)}</td>
+        <td class="td-secondary">${m.contract_type ? m.contract_type.replace('_',' ') : '—'}</td>
+        <td class="td-secondary">${rate}</td>
+        <td>${CRC.contractStatusBadge(m.contract_status)}</td>
+        <td style="text-align:right;">${signBtn} <button class="btn btn-xs btn-ghost" style="color:var(--red)" onclick="deleteCrewRow('${m.id}')">✕</button></td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Dept</th><th>Role</th><th>Contract</th><th>Rate</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  window.toggleAddCrew = function() {
+    const f = document.getElementById('add-crew-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  };
+
+  window.submitCrewMember = async function() {
+    const name = document.getElementById('crew-name').value.trim();
+    const role = document.getElementById('crew-role').value.trim();
+    const dept = document.getElementById('crew-dept').value;
+    if (!name || !role || !dept) { alert('Name, role, and department are required.'); return; }
+    const payload = {
+      name, role, department: dept,
+      contract_type:   document.getElementById('crew-contract-type').value || null,
+      contract_status: document.getElementById('crew-contract-status').value || 'pending',
+      day_rate:    parseFloat(document.getElementById('crew-day-rate').value) || null,
+      weekly_rate: parseFloat(document.getElementById('crew-weekly-rate').value) || null,
+      email:           document.getElementById('crew-email').value.trim() || null,
+      phone:           document.getElementById('crew-phone').value.trim() || null,
+      start_date:      document.getElementById('crew-start').value || null,
+      end_date:        document.getElementById('crew-end').value || null,
+      union_affiliation: document.getElementById('crew-union').value.trim() || null,
+      notes:           document.getElementById('crew-notes').value.trim() || null,
+    };
+    try {
+      await CRC.createCrewMember(orgId, PROJECT_ID, payload);
+      document.getElementById('add-crew-form').style.display = 'none';
+      ['crew-name','crew-role','crew-email','crew-phone','crew-union','crew-notes',
+       'crew-day-rate','crew-weekly-rate','crew-start','crew-end'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('crew-dept').value = '';
+      document.getElementById('crew-contract-type').value = '';
+      document.getElementById('crew-contract-status').value = 'pending';
+      await loadCrew();
+    } catch (err) { alert('Could not add crew member: ' + err.message); }
+  };
+
+  window.signCrew = async function(memberId) {
+    try {
+      await CRC.updateCrewMember(orgId, PROJECT_ID, memberId, { contract_status: 'signed' });
+      await loadCrew();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.deleteCrewRow = async function(memberId) {
+    if (!confirm('Remove this crew member?')) return;
+    try {
+      await CRC.deleteCrewMember(orgId, PROJECT_ID, memberId);
+      await loadCrew();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── Deliverables ─────────────────────────────────────────────
+
+  async function loadDeliverables() {
+    try {
+      const items = await CRC.getDeliverables(orgId, PROJECT_ID);
+      if (items !== null) renderDeliverables(items);
+    } catch (err) { console.error('loadDeliverables:', err); }
+  }
+
+  function renderDeliverables(items) {
+    const el = document.getElementById('deliverables-body');
+    if (!el) return;
+    const badge = document.getElementById('del-tab-count');
+    if (badge) badge.textContent = items.length;
+    if (!items.length) {
+      el.innerHTML = '<div class="section-empty">No deliverables yet. Add your first deliverable above.</div>';
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = items.map(d => {
+      const isOverdue = d.deadline && d.status !== 'approved' && d.deadline < today;
+      const deadlineCell = d.deadline
+        ? `<span style="${isOverdue ? 'color:var(--red);' : ''}">${isOverdue ? '⚠ ' : ''}${d.deadline}</span>`
+        : '—';
+      const approveBtn = (d.status !== 'approved' && d.status !== 'rejected')
+        ? `<button class="btn btn-xs btn-ghost" onclick="approveDeliverable('${d.id}')">✓</button>`
+        : '';
+      const fmt = d.format || '';
+      const res = d.resolution || '';
+      const spec = [fmt, res].filter(Boolean).join(' · ') || '—';
+      return `<tr>
+        <td style="font-weight:500;">${CRC.escHtml(d.title)}</td>
+        <td><span class="badge badge-gray" style="font-size:9px;">${d.platform}</span></td>
+        <td class="td-secondary">${spec}</td>
+        <td>${deadlineCell}</td>
+        <td class="td-secondary">${d.assigned_to || '—'}</td>
+        <td>${CRC.deliverableStatusBadge(d.status)}</td>
+        <td style="text-align:right;">${approveBtn} <button class="btn btn-xs btn-ghost" style="color:var(--red)" onclick="deleteDeliverableRow('${d.id}')">✕</button></td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Title</th><th>Platform</th><th>Format/Res</th><th>Deadline</th><th>Assigned</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  window.toggleAddDeliverable = function() {
+    const f = document.getElementById('add-deliverable-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  };
+
+  window.submitDeliverable = async function() {
+    const title    = document.getElementById('del-title').value.trim();
+    const platform = document.getElementById('del-platform').value;
+    if (!title || !platform) { alert('Title and platform are required.'); return; }
+    const payload = {
+      title, platform,
+      format:           document.getElementById('del-format').value.trim() || null,
+      resolution:       document.getElementById('del-resolution').value.trim() || null,
+      frame_rate:       document.getElementById('del-frame-rate').value.trim() || null,
+      aspect_ratio:     document.getElementById('del-aspect').value.trim() || null,
+      duration_seconds: parseInt(document.getElementById('del-duration').value) || null,
+      deadline:         document.getElementById('del-deadline').value || null,
+      assigned_to:      document.getElementById('del-assigned').value.trim() || null,
+      notes:            document.getElementById('del-notes').value.trim() || null,
+    };
+    try {
+      await CRC.createDeliverable(orgId, PROJECT_ID, payload);
+      document.getElementById('add-deliverable-form').style.display = 'none';
+      ['del-title','del-format','del-resolution','del-frame-rate','del-aspect',
+       'del-duration','del-deadline','del-assigned','del-notes'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('del-platform').value = '';
+      await loadDeliverables();
+    } catch (err) { alert('Could not add deliverable: ' + err.message); }
+  };
+
+  window.approveDeliverable = async function(deliverableId) {
+    try {
+      await CRC.updateDeliverable(orgId, PROJECT_ID, deliverableId, { status: 'approved' });
+      await loadDeliverables();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.deleteDeliverableRow = async function(deliverableId) {
+    if (!confirm('Remove this deliverable?')) return;
+    try {
+      await CRC.deleteDeliverable(orgId, PROJECT_ID, deliverableId);
+      await loadDeliverables();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── LOCATIONS ─────────────────────────────────────────────────────
+
+  async function loadLocations() {
+    try {
+      const items = await CRC.getLocations(orgId, PROJECT_ID);
+      document.getElementById('loc-tab-count').textContent = items.length;
+      renderLocations(items);
+      const summary = await CRC.getPermitSummary(orgId, PROJECT_ID);
+      renderPermitSummary(summary);
+    } catch (err) { console.error('loadLocations:', err); }
+  }
+
+  function renderPermitSummary(s) {
+    const el = document.getElementById('permit-summary');
+    if (!s || s.total === 0) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:11px; color:var(--text-secondary);">${s.total} locations —</span>
+        ${s.approved   ? `<span class="badge badge-green">${s.approved} Approved</span>` : ''}
+        ${s.pending    ? `<span class="badge badge-yellow">${s.pending} Pending</span>` : ''}
+        ${s.applied    ? `<span class="badge badge-gray">${s.applied} Applied</span>` : ''}
+        ${s.denied     ? `<span class="badge badge-red">${s.denied} Denied</span>` : ''}
+        ${s.not_required ? `<span class="badge badge-gray" style="opacity:.5;">${s.not_required} Not Required</span>` : ''}
+      </div>`;
+  }
+
+  function renderLocations(items) {
+    const el = document.getElementById('locations-body');
+    if (!el) return;
+    if (!items.length) {
+      el.innerHTML = '<div class="section-empty">No locations yet. Add your first shoot location above.</div>';
+      return;
+    }
+    const PERMIT_CLS = { not_required:'badge-gray', pending:'badge-yellow', applied:'badge-gray', approved:'badge-green', denied:'badge-red' };
+    const TYPE_LABELS = { primary:'Primary', secondary:'Secondary', base_camp:'Base Camp', unit_base:'Unit Base', holding:'Holding', other:'Other' };
+    const rows = items.map(loc => `
+      <tr>
+        <td style="font-weight:500;">${CRC.escHtml(loc.name)}</td>
+        <td class="td-secondary">${TYPE_LABELS[loc.location_type] || loc.location_type}</td>
+        <td class="td-secondary">${loc.city ? CRC.escHtml(loc.city) : '—'}${loc.country ? ', ' + CRC.escHtml(loc.country) : ''}</td>
+        <td><span class="badge ${PERMIT_CLS[loc.permit_status] || 'badge-gray'}">${loc.permit_status.replace(/_/g,' ').toUpperCase()}</span></td>
+        <td class="td-secondary">${loc.contact_name ? CRC.escHtml(loc.contact_name) : '—'}</td>
+        <td style="text-align:right;">
+          <button class="btn btn-xs btn-ghost" style="color:var(--red)" onclick="deleteLocationRow('${CRC.escHtml(loc.id)}')">✕</button>
+        </td>
+      </tr>`).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Permit</th><th>Contact</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  window.toggleAddLocation = function() {
+    const f = document.getElementById('add-location-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  };
+
+  window.submitLocation = async function() {
+    const name = document.getElementById('loc-name').value.trim();
+    if (!name) { alert('Location name is required.'); return; }
+    const payload = {
+      name,
+      location_type:  document.getElementById('loc-type').value,
+      permit_status:  document.getElementById('loc-permit').value,
+      address:        document.getElementById('loc-address').value.trim() || null,
+      city:           document.getElementById('loc-city').value.trim() || null,
+      country:        document.getElementById('loc-country').value.trim() || null,
+      contact_name:   document.getElementById('loc-contact-name').value.trim() || null,
+      contact_phone:  document.getElementById('loc-contact-phone').value.trim() || null,
+      contact_email:  document.getElementById('loc-contact-email').value.trim() || null,
+      permit_notes:   document.getElementById('loc-permit-notes').value.trim() || null,
+      parking_notes:  document.getElementById('loc-parking').value.trim() || null,
+      access_notes:   document.getElementById('loc-access').value.trim() || null,
+    };
+    try {
+      await CRC.createLocation(orgId, PROJECT_ID, payload);
+      document.getElementById('add-location-form').style.display = 'none';
+      ['loc-name','loc-address','loc-city','loc-country','loc-contact-name',
+       'loc-contact-phone','loc-contact-email','loc-permit-notes','loc-parking','loc-access'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('loc-type').value = 'primary';
+      document.getElementById('loc-permit').value = 'not_required';
+      await loadLocations();
+    } catch (err) { alert('Could not add location: ' + err.message); }
+  };
+
+  window.deleteLocationRow = async function(locId) {
+    if (!confirm('Remove this location?')) return;
+    try {
+      await CRC.deleteLocation(orgId, PROJECT_ID, locId);
+      await loadLocations();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── CAST ──────────────────────────────────────────────────────────
+
+  async function loadCast() {
+    try {
+      const members = await CRC.getCastRoster(orgId, PROJECT_ID);
+      document.getElementById('cast-tab-count').textContent = members.length;
+      renderCastRoster(members);
+      const summary = await CRC.getCastSummary(orgId, PROJECT_ID);
+      renderCastSummary(summary);
+    } catch (err) { console.error('loadCast:', err); }
+  }
+
+  function renderCastSummary(s) {
+    const el = document.getElementById('cast-summary-bar');
+    if (!s || s.total === 0) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const cost = s.estimated_talent_cost > 0 ? ` · Est. talent cost: $${s.estimated_talent_cost.toLocaleString()}` : '';
+    el.innerHTML = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:11px; color:var(--text-secondary);">${s.total} cast${cost} —</span>
+        ${s.confirmed ? `<span class="badge badge-green">${s.confirmed} Confirmed</span>` : ''}
+        ${s.offered   ? `<span class="badge badge-yellow">${s.offered} Offered</span>` : ''}
+        ${s.enquiry   ? `<span class="badge badge-gray">${s.enquiry} Enquiry</span>` : ''}
+        ${s.declined  ? `<span class="badge badge-red">${s.declined} Declined</span>` : ''}
+        ${s.released  ? `<span class="badge badge-gray" style="opacity:.5;">${s.released} Released</span>` : ''}
+      </div>`;
+  }
+
+  function renderCastRoster(members) {
+    const el = document.getElementById('cast-body');
+    if (!el) return;
+    if (!members.length) {
+      el.innerHTML = '<div class="section-empty">No cast members yet. Add your first cast member above.</div>';
+      return;
+    }
+    const STATUS_CLS = { confirmed:'badge-green', offered:'badge-yellow', enquiry:'badge-gray', declined:'badge-red', released:'badge-gray' };
+    const ROLE_LABELS = { lead:'Lead', supporting:'Supporting', day_player:'Day Player', stunt:'Stunt', voice:'Voice', extra:'Extra', other:'Other' };
+    const rows = members.map(m => {
+      const rate = m.day_rate && m.guaranteed_days
+        ? `$${parseFloat(m.day_rate).toLocaleString()}/day · ${m.guaranteed_days}d`
+        : m.day_rate ? `$${parseFloat(m.day_rate).toLocaleString()}/day` : '—';
+      return `<tr>
+        <td style="font-weight:500;">${CRC.escHtml(m.name)}</td>
+        <td class="td-secondary">${m.character_name ? CRC.escHtml(m.character_name) : '—'}</td>
+        <td class="td-secondary">${ROLE_LABELS[m.role_type] || m.role_type}</td>
+        <td><span class="badge ${STATUS_CLS[m.status] || 'badge-gray'}">${m.status.toUpperCase()}</span></td>
+        <td class="td-secondary">${rate}</td>
+        <td class="td-secondary">${m.agent_name ? CRC.escHtml(m.agent_name) : '—'}</td>
+        <td style="text-align:right;">
+          ${m.status === 'enquiry' || m.status === 'offered' ? `<button class="btn btn-xs btn-ghost" onclick="confirmCast('${CRC.escHtml(m.id)}')">Confirm</button>` : ''}
+          <button class="btn btn-xs btn-ghost" style="color:var(--red)" onclick="deleteCastRow('${CRC.escHtml(m.id)}')">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Actor</th><th>Character</th><th>Role</th><th>Status</th><th>Rate</th><th>Agent</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  window.toggleAddCastMember = function() {
+    const f = document.getElementById('add-cast-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  };
+
+  window.submitCastMember = async function() {
+    const name = document.getElementById('cast-name').value.trim();
+    if (!name) { alert('Actor name is required.'); return; }
+    const payload = {
+      name,
+      character_name:  document.getElementById('cast-character').value.trim() || null,
+      role_type:       document.getElementById('cast-role-type').value,
+      status:          document.getElementById('cast-status').value,
+      union_status:    document.getElementById('cast-union').value || null,
+      day_rate:        parseFloat(document.getElementById('cast-day-rate').value) || null,
+      guaranteed_days: parseInt(document.getElementById('cast-guar-days').value) || null,
+      agent_name:      document.getElementById('cast-agent-name').value.trim() || null,
+      agent_email:     document.getElementById('cast-agent-email').value.trim() || null,
+      agent_phone:     document.getElementById('cast-agent-phone').value.trim() || null,
+      notes:           document.getElementById('cast-notes').value.trim() || null,
+    };
+    try {
+      await CRC.createCastMember(orgId, PROJECT_ID, payload);
+      document.getElementById('add-cast-form').style.display = 'none';
+      ['cast-name','cast-character','cast-agent-name','cast-agent-email',
+       'cast-agent-phone','cast-notes','cast-day-rate','cast-guar-days'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('cast-role-type').value = 'supporting';
+      document.getElementById('cast-status').value = 'enquiry';
+      document.getElementById('cast-union').value = '';
+      await loadCast();
+    } catch (err) { alert('Could not add cast member: ' + err.message); }
+  };
+
+  window.confirmCast = async function(memberId) {
+    try {
+      await CRC.updateCastMember(orgId, PROJECT_ID, memberId, { status: 'confirmed' });
+      await loadCast();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.deleteCastRow = async function(memberId) {
+    if (!confirm('Remove this cast member?')) return;
+    try {
+      await CRC.deleteCastMember(orgId, PROJECT_ID, memberId);
+      await loadCast();
+    } catch (err) { alert(err.message); }
+  };
+
+  await load();
+  await Promise.all([loadBreakdown(), loadBudget(), loadCrew(), loadDeliverables(), loadLocations(), loadCast()]);
+})();
+</script>
+{% endblock %}

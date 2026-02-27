@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — Cyberronin</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body class="login-page">
+
+<div class="login-wrap">
+
+  <!-- Logo + brand -->
+  <div class="login-header">
+    <div class="login-logo-mark">
+      <svg width="28" height="28" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect width="22" height="22" rx="5" fill="var(--primary)"/>
+        <path d="M6 16 L11 6 L16 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 13h6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="login-brand-name">Cyberronin</div>
+  </div>
+
+  <!-- Card -->
+  <div class="login-card">
+    <div class="login-card-header">
+      <h1 class="login-title">Create Account</h1>
+      <p class="login-sub">Register to get OWNER access</p>
+    </div>
+
+    <form class="login-form" id="register-form" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input
+          class="form-input"
+          type="email"
+          id="email"
+          name="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input
+          class="form-input"
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="new-password"
+          placeholder="••••••••"
+          required
+          minlength="8"
+        >
+        <small class="form-hint">Minimum 8 characters</small>
+      </div>
+
+      <div
+        id="register-error"
+        class="form-error"
+        style="display:none;"
+        role="alert"
+        aria-live="assertive"
+      ></div>
+
+      <div
+        id="register-success"
+        class="form-success"
+        style="display:none; color: var(--success); padding: 16px; background: rgba(16,185,129,0.1); border-radius: 8px; margin-bottom: 16px;"
+        role="status"
+      >
+        <strong>Account created!</strong><br>
+        <span id="success-message">Redirecting to dashboard...</span>
+      </div>
+      
+      <div
+        id="verification-required"
+        class="form-success"
+        style="display:none; color: var(--primary); padding: 16px; background: rgba(37,99,235,0.1); border-radius: 8px; margin-bottom: 16px;"
+        role="status"
+      >
+        <strong>📧 Check your email!</strong><br>
+        <span id="verification-message">We've sent a verification link to your email. Please verify to access all features.</span>
+        <div style="margin-top: 12px;">
+          <a href="/ui/login" class="btn btn-primary btn-block">Continue to Login</a>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="register-btn">
+        Create Account
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </form>
+
+    <!-- Google Sign Up -->
+    <div id="google-section" style="margin-top: 20px;">
+      <div style="position: relative; text-align: center; margin-bottom: 16px;">
+        <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--border);"></div>
+        <span style="position: relative; background: var(--surface); padding: 0 12px; color: var(--text-muted); font-size: 14px;">or</span>
+      </div>
+      
+      <a href="/auth/google/login?ui=1" class="btn btn-block" id="google-btn" style="background: white; color: #333; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+          <path d="M17.64 9.2c0-.637-.057-1.25-.164-1.84H9v3.48h4.844a4.14 4.14 0 0 1-1.796 2.716v2.26h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+          <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.26c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.71H.96v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
+          <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.166.282-1.71V4.958H.96A8.996 8.996 0 0 0 0 9c0 1.452.348 2.823.96 4.042l3.004-2.332z" fill="#FBBC05"/>
+          <path d="M9 3.58c1.32 0 2.508.454 3.44 1.345l2.582-2.58C13.463.892 11.426 0 9 0A8.997 8.997 0 0 0 .96 4.958L3.964 7.29C4.672 5.164 6.656 3.58 9 3.58z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
+      </a>
+      
+      <div id="google-error" style="display: none; margin-top: 12px; padding: 12px; background: rgba(239,68,68,0.1); color: var(--danger); border-radius: 8px; font-size: 14px; text-align: center;">
+        Google sign-in is not configured on this server.
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+      <span style="color: var(--text-muted);">Already have an account?</span>
+      <a href="/ui/login" style="color: var(--primary); text-decoration: none; margin-left: 4px;">Sign in</a>
+    </div>
+  </div>
+
+  <div class="login-footer">© 2026 Cyberronin. All rights reserved.</div>
+</div>
+
+<script src="/static/js/api.js?v=2"></script>
+<script>
+  /* ── Redirect if already logged in ─────────────────────────────── */
+  (function () {
+    var auth = CRC.getAuth();
+    if (!auth || !auth.access_token) return;
+    try {
+      var payload = JSON.parse(atob(auth.access_token.split('.')[1]));
+      if (payload.exp && payload.exp * 1000 > Date.now()) {
+        window.location.href = '/ui/dashboard';
+      } else {
+        CRC.clearAuth();
+      }
+    } catch (e) {
+      CRC.clearAuth();
+    }
+  })();
+
+  /* ── Form submit ────────────────────────────────────────────────── */
+  document.getElementById('register-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    CRC.clearError('register-error');
+
+    var email    = document.getElementById('email').value.trim();
+    var password = document.getElementById('password').value;
+    var btn      = document.getElementById('register-btn');
+
+    if (!email || !password) {
+      CRC.showError('register-error', 'Email and password are required.');
+      return;
+    }
+
+    if (password.length < 8) {
+      CRC.showError('register-error', 'Password must be at least 8 characters.');
+      return;
+    }
+
+    btn.disabled    = true;
+    btn.textContent = 'Creating account…';
+
+    try {
+      // Debug: log the URL being called
+      console.log('Calling registration endpoint: /auth/register');
+      
+      const response = await fetch('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      // Debug: log the response status
+      console.log('Response status:', response.status);
+      
+      const data = await response.json();
+      console.log('Response data:', data);
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Registration failed');
+      }
+
+      // Save auth data
+      localStorage.setItem('crc_access_token', data.access_token);
+      localStorage.setItem('crc_user_id', data.user_id);
+      localStorage.setItem('crc_org_id', data.org_id);
+      localStorage.setItem('crc_role', data.role);
+      localStorage.setItem('crc_tier', data.tier);
+
+      // Check if verification is required
+      if (data.verification_required && !data.email_verified) {
+        // Show verification required message
+        document.getElementById('verification-required').style.display = 'block';
+        document.getElementById('verification-message').textContent = 
+          `We've sent a verification link to ${data.email}. Please check your inbox and verify your email.`;
+      } else {
+        // Show generic success
+        document.getElementById('register-success').style.display = 'block';
+        
+        // Redirect to dashboard
+        setTimeout(function() {
+          window.location.href = '/ui/dashboard';
+        }, 1500);
+      }
+
+    } catch (err) {
+      CRC.showError('register-error', err.message || 'Registration failed. Please try again.');
+      btn.disabled  = false;
+      btn.innerHTML = 'Create Account <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+    }
+  });
+</script>
+
+</body>
+</html>

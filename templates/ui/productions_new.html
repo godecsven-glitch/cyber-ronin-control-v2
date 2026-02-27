@@ -1,0 +1,192 @@
+{% extends "ui/base.html" %}
+{% block title %}New Production — Cyber Ronin Control{% endblock %}
+{% block nav_productions %}active{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Generate Production</h1>
+  <p class="page-subtitle">SHOGUN will coordinate all specialists and return a complete production package.</p>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Production Brief</span>
+  </div>
+  <div class="section-body">
+
+    <form id="generate-form" novalidate>
+
+      <!-- Project Basics -->
+      <div class="form-section">
+        <div class="form-section-title">Project Basics</div>
+
+        <div class="form-row">
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label class="form-label" for="project_name">Project Name</label>
+            <input class="form-input" type="text" id="project_name" name="project_name"
+              placeholder="e.g. Autumn Brand Campaign 2026" maxlength="200" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="production_type">Production Type</label>
+            <select class="form-select" id="production_type" name="production_type" required>
+              <option value="">Select type…</option>
+              <option value="DOCUMENTARY">Documentary</option>
+              <option value="COMMERCIAL">Commercial</option>
+              <option value="LIVE_EVENT">Live Event</option>
+              <option value="MUSIC_VIDEO">Music Video</option>
+              <option value="FILM_TV">Film / TV</option>
+              <option value="CORPORATE">Corporate</option>
+              <option value="SOCIAL_MEDIA">Social Media</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="scale">Scale</label>
+            <select class="form-select" id="scale" name="scale" required>
+              <option value="">Select scale…</option>
+              <option value="MINIMAL">Minimal — solo or micro crew</option>
+              <option value="STANDARD">Standard — small professional crew</option>
+              <option value="LARGE">Large — multi-department</option>
+              <option value="MEGA">Mega — broadcast / stadium scale</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label class="form-label" for="location">Location</label>
+            <input class="form-input" type="text" id="location" name="location"
+              placeholder="e.g. Melbourne CBD, Victoria, Australia" maxlength="200" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="duration_hours">Duration (hours)</label>
+            <input class="form-input" type="number" id="duration_hours" name="duration_hours"
+              placeholder="e.g. 8" min="0.5" max="96" step="0.5" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget -->
+      <div class="form-section">
+        <div class="form-section-title">Budget</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="budget_currency">Currency</label>
+            <select class="form-select" id="budget_currency" name="budget_currency" required>
+              <option value="AUD">AUD — Australian Dollar</option>
+              <option value="USD">USD — US Dollar</option>
+              <option value="EUR">EUR — Euro</option>
+              <option value="GBP">GBP — British Pound</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="budget">Total Budget</label>
+            <input class="form-input" type="number" id="budget" name="budget"
+              placeholder="e.g. 25000" min="1" step="100" required>
+            <span class="form-hint">Full production budget in selected currency</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Constraints -->
+      <div class="form-section">
+        <div class="form-section-title">Special Requirements <span style="font-weight:400; text-transform:none; letter-spacing:0;">(optional)</span></div>
+
+        <div class="form-group">
+          <textarea class="form-textarea" id="special_requirements" name="special_requirements"
+            placeholder="e.g. Drone coverage required, location access permit needed, specific talent on-set…"
+            maxlength="1000" rows="3"></textarea>
+          <span class="form-hint">Any specific technical, creative, or logistical constraints SHOGUN should account for.</span>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="generate-error" class="form-error" style="display:none;" role="alert" aria-live="assertive"></div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg" id="generate-btn">
+          Run SHOGUN
+        </button>
+        <a href="/ui/dashboard" class="btn btn-secondary">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  document.getElementById('generate-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    CRC.clearError('generate-error');
+
+    const btn = document.getElementById('generate-btn');
+
+    // Collect form values
+    const project_name    = document.getElementById('project_name').value.trim();
+    const production_type = document.getElementById('production_type').value;
+    const scale           = document.getElementById('scale').value;
+    const location        = document.getElementById('location').value.trim();
+    const duration_str    = document.getElementById('duration_hours').value;
+    const currency        = document.getElementById('budget_currency').value;
+    const budget_str      = document.getElementById('budget').value;
+    const special         = document.getElementById('special_requirements').value.trim();
+
+    // Validate
+    if (!project_name) { CRC.showError('generate-error', 'Project name is required.'); return; }
+    if (!production_type) { CRC.showError('generate-error', 'Production type is required.'); return; }
+    if (!scale) { CRC.showError('generate-error', 'Scale is required.'); return; }
+    if (!location) { CRC.showError('generate-error', 'Location is required.'); return; }
+    const duration_hours = parseFloat(duration_str);
+    if (isNaN(duration_hours) || duration_hours <= 0) { CRC.showError('generate-error', 'Duration must be a positive number.'); return; }
+    const budget = parseFloat(budget_str);
+    if (isNaN(budget) || budget <= 0) { CRC.showError('generate-error', 'Budget must be a positive number.'); return; }
+
+    const input = {
+      project_name,
+      production_type,
+      scale,
+      location,
+      duration_hours,
+      budget,
+      budget_currency: currency,
+    };
+    if (special) input.special_requirements = special;
+
+    // Show loading overlay
+    CRC.showLoading(
+      'SHOGUN is coordinating specialists…',
+      'Analysing technical, creative, logistics, and finance domains in parallel.'
+    );
+    btn.disabled = true;
+
+    try {
+      const pkg = await CRC.generateProduction(auth.org_id, input);
+      if (!pkg) return; // 401 handled by CRC
+
+      CRC.hideLoading();
+      window.location.href = `/ui/productions/${pkg.reasoning_id}`;
+    } catch (err) {
+      CRC.hideLoading();
+      btn.disabled = false;
+      CRC.showError('generate-error', err.message || 'Generation failed. Please try again.');
+    }
+  });
+})();
+</script>
+{% endblock %}

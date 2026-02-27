@@ -1,0 +1,442 @@
+{% extends "ui/base.html" %}
+{% block title %}New Production — Cyber Ronin Control{% endblock %}
+{% block nav_projects %}active{% endblock %}
+{% block topnav_productions %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ───────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <a href="/ui/projects" class="breadcrumb-item">Productions</a>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">New Production</span>
+</nav>
+
+<!-- ── Toolbar ──────────────────────────────────────────────────── -->
+<div class="toolbar" style="margin-bottom:var(--s5);">
+  <div class="toolbar-left">
+    <h1 class="page-title">New Production</h1>
+    <p class="page-subtitle">Set up a new project in 3 quick steps.</p>
+  </div>
+  <div class="toolbar-right">
+    <a href="/ui/projects" class="btn btn-ghost">Cancel</a>
+  </div>
+</div>
+
+<!-- ── Wizard card ──────────────────────────────────────────────── -->
+<div class="card" style="max-width:720px;">
+  <div class="card-body" style="padding:0;">
+
+    <!-- Step progress bar -->
+    <div class="wiz-steps" id="wiz-steps">
+      <div class="wiz-step active" id="wiz-step-1">
+        <div class="wiz-step-num">1</div>
+        <span class="wiz-step-label">Type &amp; Scale</span>
+      </div>
+      <div class="wiz-step-line"></div>
+      <div class="wiz-step" id="wiz-step-2">
+        <div class="wiz-step-num">2</div>
+        <span class="wiz-step-label">Identity &amp; Team</span>
+      </div>
+      <div class="wiz-step-line"></div>
+      <div class="wiz-step" id="wiz-step-3">
+        <div class="wiz-step-num">3</div>
+        <span class="wiz-step-label">Timeline &amp; Budget</span>
+      </div>
+    </div>
+
+    <!-- Error banner -->
+    <div id="form-error" class="wiz-error" style="display:none;"></div>
+
+    <!-- ── STEP 1: Type & Scale ──────────────────────────────────── -->
+    <div class="wiz-pane active" id="pane-1">
+      <div class="wiz-pane-body">
+
+        <div class="section-label">Production Type <span style="color:var(--red)">*</span></div>
+        <div class="type-grid" id="type-grid">
+          <button type="button" class="type-card" data-value="commercial">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+            </div>
+            <div class="type-card-label">Commercial</div>
+          </button>
+          <button type="button" class="type-card" data-value="documentary">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            </div>
+            <div class="type-card-label">Documentary</div>
+          </button>
+          <button type="button" class="type-card" data-value="social_content">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="type-card-label">Social Content</div>
+          </button>
+          <button type="button" class="type-card" data-value="branded_content">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div class="type-card-label">Branded Content</div>
+          </button>
+          <button type="button" class="type-card" data-value="event_coverage">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="type-card-label">Event Coverage</div>
+          </button>
+          <button type="button" class="type-card" data-value="internal_corporate">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div class="type-card-label">Internal / Corp</div>
+          </button>
+          <button type="button" class="type-card" data-value="digital_only">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div class="type-card-label">Digital Only</div>
+          </button>
+          <button type="button" class="type-card" data-value="multi_platform">
+            <div class="type-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <div class="type-card-label">Multi-Platform</div>
+          </button>
+        </div>
+
+        <div class="section-label" style="margin-top:var(--s5);">Production Scale <span style="color:var(--red)">*</span></div>
+        <div class="scale-pills" id="scale-pills">
+          <button type="button" class="scale-pill" data-value="micro">
+            <span class="scale-pill-name">Micro</span>
+            <span class="scale-pill-desc">Solo / small team, low budget</span>
+          </button>
+          <button type="button" class="scale-pill" data-value="standard">
+            <span class="scale-pill-name">Standard</span>
+            <span class="scale-pill-desc">Mid-size crew, typical timeline</span>
+          </button>
+          <button type="button" class="scale-pill" data-value="large">
+            <span class="scale-pill-name">Large</span>
+            <span class="scale-pill-desc">Full crew, multi-location</span>
+          </button>
+          <button type="button" class="scale-pill" data-value="enterprise">
+            <span class="scale-pill-name">Enterprise</span>
+            <span class="scale-pill-desc">Complex, multi-phase, big budget</span>
+          </button>
+        </div>
+
+        <!-- Phase preview (auto-shown after type selected) -->
+        <div id="phase-preview" style="display:none; margin-top:var(--s4);">
+          <div class="section-label">Auto-configured phases</div>
+          <div id="phase-preview-chips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+      </div>
+      <div class="wiz-footer">
+        <div></div>
+        <button type="button" class="btn btn-primary" id="next-1" onclick="wizNext(1)">
+          Continue
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: Identity & Team ────────────────────────────────── -->
+    <div class="wiz-pane" id="pane-2">
+      <div class="wiz-pane-body">
+
+        <!-- Selection summary from step 1 -->
+        <div class="wiz-summary" id="summary-1"></div>
+
+        <div class="section-label">Project Identity</div>
+        <div class="form-grid-2" style="margin-bottom:var(--s4);">
+          <div class="form-field full-width">
+            <label class="form-label">Production Name <span style="color:var(--red)">*</span></label>
+            <input type="text" id="f-name" class="form-input" placeholder="e.g. Nike Air Max — Winter 2026" autocomplete="off">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Client Name</label>
+            <input type="text" id="f-client" class="form-input" placeholder="e.g. Nike">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Internal Code</label>
+            <input type="text" id="f-internal-code" class="form-input" placeholder="e.g. PRJ-2026-001">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Client Ref Code</label>
+            <input type="text" id="f-client-ref" class="form-input" placeholder="e.g. CLT-AIR-2026">
+          </div>
+        </div>
+
+        <div class="section-label">Key Team</div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label">Producer</label>
+            <input type="text" id="f-producer" class="form-input" placeholder="Full name">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Production Manager</label>
+            <input type="text" id="f-pm" class="form-input" placeholder="Full name">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Executive Producer</label>
+            <input type="text" id="f-ep" class="form-input" placeholder="Full name">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Finance Lead</label>
+            <input type="text" id="f-finance" class="form-input" placeholder="Full name">
+          </div>
+        </div>
+
+      </div>
+      <div class="wiz-footer">
+        <button type="button" class="btn btn-ghost" onclick="wizBack(2)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 8H3M7 4L3 8l4 4"/></svg>
+          Back
+        </button>
+        <button type="button" class="btn btn-primary" id="next-2" onclick="wizNext(2)">
+          Continue
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: Timeline & Budget ─────────────────────────────── -->
+    <div class="wiz-pane" id="pane-3">
+      <div class="wiz-pane-body">
+
+        <!-- Summaries from step 1 & 2 -->
+        <div class="wiz-summary" id="summary-2"></div>
+
+        <div class="section-label">Timeline</div>
+        <div class="form-grid-3" style="margin-bottom:var(--s4);">
+          <div class="form-field">
+            <label class="form-label">Start Date</label>
+            <input type="date" id="f-start" class="form-input">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Target Delivery</label>
+            <input type="date" id="f-delivery" class="form-input">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Est. Duration (days)</label>
+            <input type="number" id="f-duration" class="form-input" min="1" placeholder="e.g. 30">
+          </div>
+        </div>
+
+        <div class="section-label">Budget</div>
+        <div class="form-grid-2" style="margin-bottom:var(--s4);">
+          <div class="form-field">
+            <label class="form-label">Total Budget</label>
+            <input type="number" id="f-budget" class="form-input" step="1" min="0" placeholder="e.g. 150000">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Currency</label>
+            <select id="f-currency" class="form-select">
+              <option value="USD">USD — US Dollar</option>
+              <option value="EUR">EUR — Euro</option>
+              <option value="GBP">GBP — British Pound</option>
+              <option value="AUD">AUD — Australian Dollar</option>
+              <option value="CAD">CAD — Canadian Dollar</option>
+              <option value="JPY">JPY — Japanese Yen</option>
+              <option value="CHF">CHF — Swiss Franc</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-label">Notes</div>
+        <textarea id="f-notes" class="form-textarea" rows="3" placeholder="Additional context, special requirements…" style="width:100%; margin-bottom:var(--s4);"></textarea>
+
+      </div>
+      <div class="wiz-footer">
+        <button type="button" class="btn btn-ghost" onclick="wizBack(3)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 8H3M7 4L3 8l4 4"/></svg>
+          Back
+        </button>
+        <button type="button" class="btn btn-primary" id="submit-btn" onclick="wizSubmit()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12"/></svg>
+          Create Production
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /card-body -->
+</div><!-- /card -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  /* ─────────────── State ─────────────────────────────────── */
+  let selectedType  = null;
+  let selectedScale = null;
+  let currentStep   = 1;
+
+  const AUTO_PHASES = {
+    commercial:         {development:'planned',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'planned'},
+    documentary:        {development:'planned',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'planned'},
+    social_content:     {development:'not_required',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'not_required'},
+    branded_content:    {development:'planned',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'planned'},
+    event_coverage:     {development:'not_required',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'not_required'},
+    internal_corporate: {development:'not_required',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'not_required'},
+    digital_only:       {development:'planned',pre_production:'not_required',production:'not_required',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'not_required'},
+    multi_platform:     {development:'planned',pre_production:'planned',production:'planned',post_production:'planned',delivery:'planned',archive:'planned',finance:'planned',legal:'planned'},
+  };
+
+  const TYPE_LABELS = {
+    commercial: 'Commercial', documentary: 'Documentary', social_content: 'Social Content',
+    branded_content: 'Branded Content', event_coverage: 'Event Coverage',
+    internal_corporate: 'Internal / Corp', digital_only: 'Digital Only', multi_platform: 'Multi-Platform',
+  };
+
+  const SCALE_LABELS = { micro: 'Micro', standard: 'Standard', large: 'Large', enterprise: 'Enterprise' };
+
+  /* ─────────────── Auth ──────────────────────────────────── */
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+  const orgId = auth.org_id;
+
+  /* ─────────────── Type cards ────────────────────────────── */
+  document.querySelectorAll('.type-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+      this.classList.add('selected');
+      selectedType = this.dataset.value;
+      renderPhasePreview();
+    });
+  });
+
+  function renderPhasePreview() {
+    const phases = AUTO_PHASES[selectedType];
+    const preview = document.getElementById('phase-preview');
+    const chips   = document.getElementById('phase-preview-chips');
+    if (!phases) { preview.style.display = 'none'; return; }
+    chips.innerHTML = Object.entries(phases).map(function ([phase, status]) {
+      const cls = status === 'not_required' ? 'badge-gray' : 'badge-blue';
+      return `<span class="badge ${cls}">${phase.replace(/_/g, ' ')}</span>`;
+    }).join('');
+    preview.style.display = 'block';
+  }
+
+  /* ─────────────── Scale pills ────────────────────────────── */
+  document.querySelectorAll('.scale-pill').forEach(function (pill) {
+    pill.addEventListener('click', function () {
+      document.querySelectorAll('.scale-pill').forEach(p => p.classList.remove('selected'));
+      this.classList.add('selected');
+      selectedScale = this.dataset.value;
+    });
+  });
+
+  /* ─────────────── Step navigation ───────────────────────── */
+  window.wizNext = function (fromStep) {
+    hideError();
+
+    if (fromStep === 1) {
+      if (!selectedType)  { showError('Please select a production type.'); return; }
+      if (!selectedScale) { showError('Please select a scale.'); return; }
+      buildSummary('summary-1',
+        `<strong>${TYPE_LABELS[selectedType]}</strong> · <strong>${SCALE_LABELS[selectedScale]}</strong>`
+      );
+    }
+
+    if (fromStep === 2) {
+      const name = document.getElementById('f-name').value.trim();
+      if (!name) { showError('Production name is required.'); return; }
+      const client = document.getElementById('f-client').value.trim();
+      buildSummary('summary-2',
+        `<strong>${name}</strong>` + (client ? ` &nbsp;·&nbsp; ${client}` : '') +
+        ` &nbsp;·&nbsp; ${TYPE_LABELS[selectedType]} &nbsp;·&nbsp; ${SCALE_LABELS[selectedScale]}`
+      );
+    }
+
+    goToStep(fromStep + 1);
+  };
+
+  window.wizBack = function (fromStep) {
+    hideError();
+    goToStep(fromStep - 1);
+  };
+
+  function goToStep(step) {
+    document.querySelectorAll('.wiz-pane').forEach(function (p) { p.classList.remove('active'); });
+    document.getElementById('pane-' + step).classList.add('active');
+
+    document.querySelectorAll('.wiz-step').forEach(function (s) {
+      s.classList.remove('active', 'done');
+    });
+    for (let i = 1; i < step; i++) {
+      document.getElementById('wiz-step-' + i).classList.add('done');
+    }
+    document.getElementById('wiz-step-' + step).classList.add('active');
+    currentStep = step;
+  }
+
+  function buildSummary(id, html) {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = html; el.style.display = 'flex'; }
+  }
+
+  /* ─────────────── Submit ─────────────────────────────────── */
+  window.wizSubmit = async function () {
+    hideError();
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span style="opacity:.6">Creating…</span>';
+
+    const payload = {
+      name:            document.getElementById('f-name').value.trim(),
+      production_type: selectedType,
+      scale:           selectedScale,
+      currency:        document.getElementById('f-currency').value,
+    };
+
+    const optStr = function (id) { return document.getElementById(id).value.trim() || null; };
+    const optNum = function (id, fn) {
+      const v = document.getElementById(id).value;
+      return v ? fn(v) : null;
+    };
+
+    payload.client_name            = optStr('f-client');
+    payload.internal_code          = optStr('f-internal-code');
+    payload.client_ref_code        = optStr('f-client-ref');
+    payload.producer_name          = optStr('f-producer');
+    payload.production_manager     = optStr('f-pm');
+    payload.executive_producer     = optStr('f-ep');
+    payload.finance_lead           = optStr('f-finance');
+    payload.start_date             = optStr('f-start');
+    payload.target_delivery_date   = optStr('f-delivery');
+    payload.estimated_duration_days = optNum('f-duration', function (v) { return parseInt(v, 10); });
+    payload.budget_total           = optNum('f-budget', function (v) { return parseFloat(v); });
+    payload.notes                  = optStr('f-notes');
+
+    // strip nulls
+    Object.keys(payload).forEach(function (k) { if (payload[k] === null) delete payload[k]; });
+
+    try {
+      const project = await CRC.createProject(orgId, payload);
+      window.location.href = '/ui/projects/' + project.id;
+    } catch (err) {
+      showError(err.message || 'Something went wrong. Please try again.');
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12"/></svg> Create Production';
+    }
+  };
+
+  /* ─────────────── Error helpers ─────────────────────────── */
+  function showError(msg) {
+    const el = document.getElementById('form-error');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function hideError() {
+    const el = document.getElementById('form-error');
+    el.style.display = 'none';
+  }
+
+})();
+</script>
+{% endblock %}

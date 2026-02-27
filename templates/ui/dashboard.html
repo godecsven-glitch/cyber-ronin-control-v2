@@ -1,0 +1,376 @@
+{% extends "ui/base.html" %}
+{% block title %}Dashboard — Cyber Ronin Control{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block topnav_dashboard %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Dashboard</span>
+</nav>
+
+<!-- ── Page header + actions ─────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle" id="org-status-line">Loading org status…</p>
+  </div>
+  <div class="toolbar-right">
+    <a href="/ui/productions/new" class="btn btn-secondary">Run AI Intelligence</a>
+    <a href="/ui/projects/new" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>
+      New Production
+    </a>
+  </div>
+</div>
+
+<!-- ── Stat Cards ─────────────────────────────────────────────────── -->
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="stat-card-label">Active Productions</div>
+    <div class="stat-card-value" id="cmd-active">—</div>
+    <div class="stat-card-sub" id="cmd-active-sub">loading…</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Org Readiness</div>
+    <div class="stat-card-value" id="cmd-readiness">—</div>
+    <div class="stat-card-sub" id="cmd-readiness-sub">loading…</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Active Alerts</div>
+    <div class="stat-card-value" id="cmd-alerts">—</div>
+    <div class="stat-card-sub" id="cmd-alerts-sub">loading…</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Call Sheets</div>
+    <div class="stat-card-value" id="cmd-sheets">—</div>
+    <div class="stat-card-sub" id="cmd-sheets-sub">loading…</div>
+  </div>
+</div>
+
+<!-- ── Middle: Active Productions + Quick Links ───────────────────── -->
+<div class="split-row" style="margin-top:24px;">
+
+  <!-- Active Productions list -->
+  <div class="card" style="flex:1.6;">
+    <div class="card-header">
+      <span class="card-title">Active Productions</span>
+      <a href="/ui/projects" class="card-header-action">View all →</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div id="prod-grid">
+        <div class="empty-state" style="padding:32px;">
+          <div class="empty-state-text">Loading productions…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="card" style="flex:1; min-width:220px; max-width:280px;">
+    <div class="card-header">
+      <span class="card-title">Quick Links</span>
+    </div>
+    <div class="card-body">
+      <div class="quick-links-grid">
+        <a href="/ui/projects" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="6" height="6" rx="1"/>
+              <rect x="8.5" y="1.5" width="6" height="4" rx="1"/>
+              <rect x="1.5" y="9.5" width="6" height="5" rx="1"/>
+              <rect x="8.5" y="7.5" width="6" height="7" rx="1"/>
+            </svg>
+          </div>
+          <span>Productions</span>
+        </a>
+        <a href="/ui/call-sheets" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="1" width="12" height="14" rx="1.5"/>
+              <path d="M5 5h6M5 8h6M5 11h4"/>
+            </svg>
+          </div>
+          <span>Call Sheets</span>
+        </a>
+        <a href="/ui/locations" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M8 1.5a4.5 4.5 0 0 1 4.5 4.5c0 3-4.5 8.5-4.5 8.5S3.5 9 3.5 6A4.5 4.5 0 0 1 8 1.5z"/>
+              <circle cx="8" cy="6" r="1.5"/>
+            </svg>
+          </div>
+          <span>Locations</span>
+        </a>
+        <a href="/ui/crew" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="6" cy="5" r="2.5"/>
+              <path d="M1.5 13.5c0-2.485 2.015-4.5 4.5-4.5s4.5 2.015 4.5 4.5"/>
+              <circle cx="12" cy="5" r="2"/>
+              <path d="M14.5 13c0-2.21-1.12-4-2.5-4"/>
+            </svg>
+          </div>
+          <span>Crew</span>
+        </a>
+        <a href="/ui/script" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2" y="1.5" width="12" height="13" rx="1.5"/>
+              <path d="M5 5h6M5 7.5h4M5 10h5"/>
+            </svg>
+          </div>
+          <span>Script</span>
+        </a>
+        <a href="/ui/shooting-schedule" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="1.5" y="3" width="13" height="11" rx="1.5"/>
+              <path d="M5 1.5V4M11 1.5V4M1.5 7h13"/>
+            </svg>
+          </div>
+          <span>Schedule</span>
+        </a>
+        <a href="/ui/alerts" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M8 1.5a5.5 5.5 0 0 1 5.5 5.5c0 2.5-.8 4.1-1.5 5H4c-.7-.9-1.5-2.5-1.5-5A5.5 5.5 0 0 1 8 1.5z"/>
+              <path d="M6.5 11.5S6.5 13.5 8 13.5s1.5-2 1.5-2"/>
+            </svg>
+          </div>
+          <span>Alerts</span>
+        </a>
+        <a href="/ui/audit" class="quick-link-item">
+          <div class="quick-link-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M2 3.5h12M2 6.5h8M2 9.5h10M2 12.5h6"/>
+            </svg>
+          </div>
+          <span>Audit Log</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Bottom: Upcoming Shoots + Active Alerts ─────────────────────── -->
+<div class="split-row" style="margin-top:20px;">
+
+  <!-- Upcoming Shoot Days -->
+  <div class="card" style="flex:1;">
+    <div class="card-header">
+      <span class="card-title">Upcoming Shoot Days</span>
+      <a href="/ui/call-sheets" class="card-header-action">All sheets →</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div id="shoots-body">
+        <div class="empty-state" style="padding:24px;">
+          <div class="empty-state-text">Loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Alerts -->
+  <div class="card" style="flex:1;">
+    <div class="card-header">
+      <span class="card-title">Active Alerts</span>
+      <span id="alerts-count" class="badge badge-gray">0</span>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div id="alerts-body">
+        <div class="empty-state" style="padding:24px;">
+          <div class="empty-state-text">Loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+  const orgId = auth.org_id;
+
+  // ── Readiness ─────────────────────────────────────────────────────
+  async function loadReadiness() {
+    try {
+      const data = await CRC.getReadiness(orgId);
+      const el    = document.getElementById('cmd-readiness');
+      const sub   = document.getElementById('cmd-readiness-sub');
+      if (!data) {
+        el.textContent  = '—';
+        sub.textContent = 'no snapshot yet';
+        document.getElementById('org-status-line').textContent = 'Org Readiness — no snapshot calculated yet';
+        return;
+      }
+      const score  = data.readiness_score ?? data.score ?? 0;
+      const status = CRC.readinessStatus(score);
+      el.textContent = score;
+      el.className   = `stat-card-value ${score >= 80 ? 'green' : score >= 50 ? 'yellow' : 'red'}`;
+      sub.textContent = status.label;
+      document.getElementById('org-status-line').textContent =
+        `Org Readiness ${score} · ${status.label} · ${data.project_count ?? 0} projects tracked`;
+    } catch (_) {
+      document.getElementById('cmd-readiness').textContent  = '—';
+      document.getElementById('cmd-readiness-sub').textContent = 'unavailable';
+    }
+  }
+
+  // ── Alerts ────────────────────────────────────────────────────────
+  async function loadAlerts() {
+    try {
+      const data  = await CRC.getAlerts(orgId, 'ACTIVE');
+      const items = data?.alerts || data?.items || data || [];
+      const countEl = document.getElementById('alerts-count');
+      const cmdEl   = document.getElementById('cmd-alerts');
+      const cmdSub  = document.getElementById('cmd-alerts-sub');
+
+      cmdEl.textContent   = items.length;
+      cmdEl.className     = `stat-card-value ${items.length > 0 ? 'red' : 'green'}`;
+      cmdSub.textContent  = items.length > 0 ? 'require attention' : 'all clear';
+      countEl.textContent = items.length;
+      countEl.className   = `badge ${items.length > 0 ? 'badge-red' : 'badge-gray'}`;
+
+      const el = document.getElementById('alerts-body');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty-state" style="padding:24px;"><div class="empty-state-text">No active alerts. All systems clear.</div></div>';
+        return;
+      }
+      el.innerHTML = items.slice(0, 5).map(a => `
+        <div class="alert-row row-${(a.severity||'').toLowerCase()}" id="alert-${CRC.escHtml(a.id)}">
+          <span class="badge ${CRC.severityBadge(a.severity)}">${CRC.escHtml(a.severity||'—')}</span>
+          <div class="alert-body" style="flex:1;">
+            <div class="alert-reason">${CRC.escHtml(a.reason || a.message || '—')}</div>
+            <div class="alert-meta">${CRC.formatDate(a.triggered_at || a.created_at)}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="ackAlert('${CRC.escHtml(String(a.id))}')">Ack</button>
+        </div>`).join('');
+    } catch (_) {}
+  }
+
+  window.ackAlert = async function(id) {
+    try {
+      await CRC.acknowledgeAlert(orgId, id);
+      const row = document.getElementById(`alert-${id}`);
+      if (row) { row.style.opacity='0.35'; row.style.pointerEvents='none'; }
+    } catch (err) { alert(err.message); }
+  };
+
+  // ── Call Sheets ───────────────────────────────────────────────────
+  async function loadCallSheets() {
+    try {
+      const sheets = await CRC.getOrgCallSheets(orgId, { limit: 50 });
+      const cmdEl  = document.getElementById('cmd-sheets');
+      const cmdSub = document.getElementById('cmd-sheets-sub');
+      cmdEl.textContent  = sheets.length;
+      cmdEl.className    = 'stat-card-value';
+      const draftCount   = sheets.filter(s => s.cs_status === 'draft').length;
+      cmdSub.textContent = draftCount > 0 ? `${draftCount} drafts in progress` : 'all locked or sent';
+
+      const today = new Date(); today.setHours(0,0,0,0);
+      const upcoming = sheets
+        .filter(s => s.shoot_date && new Date(s.shoot_date) >= today)
+        .sort((a,b) => new Date(a.shoot_date) - new Date(b.shoot_date))
+        .slice(0, 6);
+
+      const shootEl = document.getElementById('shoots-body');
+      if (!upcoming.length) {
+        shootEl.innerHTML = '<div class="empty-state" style="padding:24px;"><div class="empty-state-text">No upcoming shoot days scheduled.</div></div>';
+        return;
+      }
+      shootEl.innerHTML = upcoming.map(cs => {
+        const d   = new Date(cs.shoot_date);
+        const day = d.getDate().toString().padStart(2,'0');
+        const mon = d.toLocaleString('en',{month:'short'}).toUpperCase();
+        const daysOut = Math.ceil((d - today) / 86400000);
+        const urgency = daysOut === 0 ? 'TODAY' : daysOut === 1 ? 'TOMORROW' : `${daysOut}d`;
+        const urgCls  = daysOut <= 1 ? 'var(--red)' : daysOut <= 3 ? 'var(--yellow)' : 'var(--text-secondary)';
+        return `
+          <div class="shoot-item">
+            <div class="shoot-date-box">
+              <div class="shoot-date-day">${day}</div>
+              <div class="shoot-date-mon">${mon}</div>
+            </div>
+            <div class="shoot-info" style="flex:1;">
+              <div class="shoot-prod">${CRC.escHtml(cs.production_id)}</div>
+              <div class="shoot-meta">v${cs.version} · <span class="badge ${CRC.csStatusBadge(cs.cs_status)}">${(cs.cs_status||'draft').toUpperCase()}</span></div>
+            </div>
+            <div style="font-size:11px; font-weight:700; color:${urgCls};">${urgency}</div>
+            <a href="/ui/call-sheets/${CRC.escHtml(cs.id)}" class="btn btn-ghost btn-sm">→</a>
+          </div>`;
+      }).join('');
+    } catch (_) {}
+  }
+
+  // ── Projects ──────────────────────────────────────────────────────
+  async function loadProjects() {
+    const gridEl = document.getElementById('prod-grid');
+    const cmdEl  = document.getElementById('cmd-active');
+    const cmdSub = document.getElementById('cmd-active-sub');
+
+    try {
+      const data     = await CRC.getProjects(orgId, { status: 'active' });
+      const all      = await CRC.getProjects(orgId, {});
+      const items    = data?.items || data?.projects || data || [];
+      const allItems = all?.items  || all?.projects  || all  || [];
+
+      cmdEl.textContent  = items.length;
+      cmdEl.className    = 'stat-card-value';
+      cmdSub.textContent = `${allItems.length} total across all statuses`;
+
+      if (!items.length) {
+        gridEl.innerHTML = `
+          <div class="empty-state" style="padding:48px 24px;">
+            <svg class="empty-state-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="4" y="4" width="40" height="40" rx="6"/>
+              <path d="M16 24h16M24 16v16"/>
+            </svg>
+            <div class="empty-state-title">No active productions yet</div>
+            <div class="empty-state-text">Create your first production to get started.</div>
+            <a href="/ui/projects/new" class="btn btn-primary">+ New Production</a>
+          </div>`;
+        return;
+      }
+
+      gridEl.innerHTML = items.map(p => {
+        const typeLabel   = (p.production_type||'').replace(/_/g,' ');
+        const statusCls   = `row-${(p.status||'').toLowerCase()}`;
+        const daysLeft    = p.target_delivery_date
+          ? Math.ceil((new Date(p.target_delivery_date) - new Date()) / 86400000)
+          : null;
+        const daysText    = daysLeft !== null
+          ? (daysLeft < 0 ? 'OVERDUE' : daysLeft === 0 ? 'TODAY' : `${daysLeft}d`)
+          : '—';
+        const daysClass   = daysLeft !== null && daysLeft < 7 ? 'color:var(--red);font-weight:600;' : '';
+
+        return `
+          <a href="/ui/projects/${CRC.escHtml(p.id)}" class="project-row ${statusCls}" style="display:flex; align-items:center; gap:12px; padding:12px 16px; text-decoration:none; color:inherit; border-bottom:1px solid var(--border); transition:background 0.15s;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:600; font-size:14px; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${CRC.escHtml(p.name)}</div>
+              ${p.client_name ? `<div style="font-size:12px; color:var(--text-secondary);">${CRC.escHtml(p.client_name)}</div>` : ''}
+            </div>
+            <span class="badge badge-gray" style="flex-shrink:0;">${typeLabel.toUpperCase()}</span>
+            <span class="badge ${CRC.projectStatusBadge(p.status)}" style="flex-shrink:0;">${(p.status||'').replace(/_/g,' ').toUpperCase()}</span>
+            <div style="font-size:12px; color:var(--text-secondary); flex-shrink:0; ${daysClass}">${daysText}</div>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--text-secondary)" stroke-width="2" style="flex-shrink:0;" aria-hidden="true"><path d="M5 3l5 5-5 5"/></svg>
+          </a>`;
+      }).join('');
+    } catch (err) {
+      gridEl.innerHTML = `<div class="empty-state" style="padding:32px;"><div class="empty-state-text">Could not load productions. ${CRC.escHtml(err.message)}</div></div>`;
+    }
+  }
+
+  await Promise.all([loadReadiness(), loadAlerts(), loadCallSheets(), loadProjects()]);
+})();
+</script>
+{% endblock %}

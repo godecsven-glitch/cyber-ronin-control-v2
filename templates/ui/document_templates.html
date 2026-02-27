@@ -1,0 +1,581 @@
+{% extends "ui/base.html" %}
+
+{% block title %}Document Templates - Cyber Ronin{% endblock %}
+
+{% block nav_documents %}active{% endblock %}
+
+{% block page_title %}Document Templates{% endblock %}
+
+{% block page_actions %}
+<a href="/ui/documents" class="btn btn-secondary">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+    <path d="M2 4l2-2h8l2 2"/>
+  </svg>
+  Document Center
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<div class="toolbar toolbar-secondary">
+  <div class="search-box">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="7" cy="7" r="5"/>
+      <path d="M11 11l3 3"/>
+    </svg>
+    <input type="text" id="templateSearch" placeholder="Search templates..." class="search-input">
+  </div>
+  
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-folder="all">All</button>
+    <button class="filter-tab" data-folder="development">Development</button>
+    <button class="filter-tab" data-folder="pre-production">Pre-Production</button>
+    <button class="filter-tab" data-folder="production">Production</button>
+    <button class="filter-tab" data-folder="post-production">Post-Production</button>
+    <button class="filter-tab" data-folder="delivery">Delivery</button>
+    <button class="filter-tab" data-folder="client-management">Client</button>
+  </div>
+  
+  <button class="btn btn-primary" id="aiConvertBtn">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M8 2v4M8 10v4M2 8h4M10 8h4"/>
+    </svg>
+    AI Convert Document
+  </button>
+</div>
+
+<!-- Templates Grid -->
+<div class="templates-grid" id="templatesGrid">
+  <div class="loading-state">
+    <div class="loading-spinner"></div>
+    <p>Loading templates...</p>
+  </div>
+</div>
+
+<!-- AI Convert Modal -->
+<div class="modal-overlay" id="aiConvertModal" style="display: none;">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3 class="modal-title">🤖 AI Document Converter</h3>
+      <button class="modal-close" id="closeAiModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="ai-convert-steps">
+        <div class="step-indicator">
+          <div class="step active" data-step="1">
+            <span class="step-number">1</span>
+            <span class="step-label">Upload</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="2">
+            <span class="step-number">2</span>
+            <span class="step-label">Analyze</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="3">
+            <span class="step-number">3</span>
+            <span class="step-label">Review</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="4">
+            <span class="step-number">4</span>
+            <span class="step-label">Generate</span>
+          </div>
+        </div>
+        
+        <!-- Step 1: Upload -->
+        <div class="convert-step-content" id="step1">
+          <div class="upload-zone" id="aiUploadZone">
+            <div class="upload-icon">📄</div>
+            <h4>Drop your document here</h4>
+            <p>or click to browse</p>
+            <input type="file" id="aiFileInput" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" hidden>
+            <div class="supported-formats">
+              <span class="format-badge">PDF</span>
+              <span class="format-badge">DOCX</span>
+              <span class="format-badge">Images</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 2: Analyzing -->
+        <div class="convert-step-content" id="step2" style="display: none;">
+          <div class="analyzing-state">
+            <div class="ai-spinner"></div>
+            <h4>AI is analyzing your document...</h4>
+            <div class="analysis-progress">
+              <div class="progress-bar">
+                <div class="progress-fill" id="analysisProgress"></div>
+              </div>
+              <p class="progress-text" id="analysisStatus">Extracting text...</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 3: Review -->
+        <div class="convert-step-content" id="step3" style="display: none;">
+          <div class="analysis-results">
+            <div class="detected-type">
+              <label>Detected Document Type:</label>
+              <span class="type-badge" id="detectedType">Creative Brief</span>
+              <span class="confidence" id="confidenceScore">95% confidence</span>
+            </div>
+            
+            <div class="suggested-template">
+              <label>Suggested Template:</label>
+              <select id="suggestedTemplate" class="form-select">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+            
+            <div class="extracted-fields" id="extractedFields">
+              <label>Extracted Fields:</label>
+              <div class="fields-list">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            
+            <div class="formatting-issues" id="formattingIssues" style="display: none;">
+              <label>⚠️ Issues Detected:</label>
+              <ul class="issues-list"></ul>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 4: Complete -->
+        <div class="convert-step-content" id="step4" style="display: none;">
+          <div class="convert-complete">
+            <div class="success-icon">✅</div>
+            <h4>Document Converted!</h4>
+            <p>Your document has been converted to a fillable form.</p>
+            <div class="convert-actions">
+              <button class="btn btn-primary" id="editConvertedBtn">Edit Form</button>
+              <button class="btn btn-secondary" id="generateDirectBtn">Generate Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="cancelConvertBtn">Cancel</button>
+      <button class="btn btn-primary" id="nextStepBtn" style="display: none;">Continue</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+/* Template Gallery Styles */
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.template-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.template-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
+}
+
+.template-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.template-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.template-folder {
+  font-size: 12px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.template-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.template-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Search & Filter */
+.toolbar-secondary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-muted);
+  padding: 8px 12px;
+  border-radius: 8px;
+  flex: 0 0 280px;
+}
+
+.search-box svg {
+  color: var(--text-secondary);
+}
+
+.search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.filter-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+  color: var(--text-secondary);
+}
+
+.filter-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.filter-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+/* AI Convert Modal */
+.ai-convert-steps {
+  padding: 20px 0;
+}
+
+.step-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 40px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-number {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-muted);
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.step.active .step-number {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.step.completed .step-number {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+
+.step-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.step-line {
+  width: 60px;
+  height: 2px;
+  background: var(--border);
+  margin: 0 8px;
+  margin-bottom: 20px;
+}
+
+/* Upload Zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 48px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.upload-zone:hover {
+  border-color: var(--accent);
+  background: var(--primary-light);
+}
+
+.upload-zone.dragover {
+  border-color: var(--accent);
+  background: var(--primary-light);
+}
+
+.upload-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.upload-zone h4 {
+  font-size: 18px;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.upload-zone p {
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.supported-formats {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.format-badge {
+  padding: 4px 10px;
+  background: var(--bg-muted);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Analysis State */
+.analyzing-state {
+  text-align: center;
+  padding: 40px;
+}
+
+.ai-spinner {
+  width: 60px;
+  height: 60px;
+  border: 4px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 24px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.analysis-progress {
+  max-width: 400px;
+  margin: 24px auto 0;
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--bg-muted);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+.progress-text {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Analysis Results */
+.analysis-results {
+  padding: 20px;
+}
+
+.detected-type,
+.suggested-template,
+.extracted-fields {
+  margin-bottom: 24px;
+}
+
+.detected-type label,
+.suggested-template label,
+.extracted-fields label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 8px 16px;
+  background: var(--primary-light);
+  color: var(--accent);
+  border-radius: 20px;
+  font-weight: 600;
+  margin-right: 12px;
+}
+
+.confidence {
+  font-size: 14px;
+  color: var(--green);
+}
+
+.fields-list {
+  display: grid;
+  gap: 12px;
+}
+
+.field-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  background: var(--bg-muted);
+  border-radius: 8px;
+}
+
+.field-item .field-name {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.field-item .field-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Complete State */
+.convert-complete {
+  text-align: center;
+  padding: 40px;
+}
+
+.success-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.convert-complete h4 {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.convert-complete p {
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.convert-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* Loading State */
+.loading-state {
+  text-align: center;
+  padding: 60px;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 60px;
+  color: var(--text-secondary);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .toolbar-secondary {
+    flex-wrap: wrap;
+  }
+  
+  .search-box {
+    flex: 1 1 100%;
+  }
+  
+  .filter-tabs {
+    order: 3;
+    width: 100%;
+    margin-top: 12px;
+  }
+  
+  .templates-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/document_templates.js"></script>
+{% endblock %}

@@ -1,0 +1,69 @@
+# Docker Compose for local development
+# Usage: docker-compose up --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cyber_ronin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      # Database
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/cyber_ronin
+      
+      # Required: Set your API key
+      - CYBER_RONIN_API_KEY=${CYBER_RONIN_API_KEY:-dev-key-change-in-production}
+      
+      # JWT Configuration
+      - JWT_SECRET=${JWT_SECRET:-local-dev-secret-change-in-production}
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+      - JWT_REFRESH_TOKEN_EXPIRE_DAYS=7
+      
+      # Optional: Configure rate limiting
+      - RATE_LIMIT_REQUESTS_PER_MINUTE=${RATE_LIMIT_REQUESTS_PER_MINUTE:-60}
+      
+      # Optional: Set environment
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      
+      # Optional: LLM configuration (if using real LLM calls)
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      
+      # Repository backend
+      - REPOSITORY_BACKEND=memory
+      
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    
+    # For local development, mount code for hot reload (optional)
+    # volumes:
+    #   - ./api:/app/api
+    #   - ./core:/app/core
+    #   - ./services:/app/services
+
+volumes:
+  postgres_data:

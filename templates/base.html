@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ production_name }} — {{ document_type }}</title>
+  <style>
+    /* ================================================================
+       CYBER RONIN DOCUMENT SYSTEM — BASE TYPOGRAPHY + LAYOUT
+       A4 print-ready. Broadcast-grade clarity. No decorative chrome.
+       ================================================================ */
+
+    /* --- Reset --- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* --- Page (A4 print) --- */
+    @page {
+      size: A4;
+      margin: 20mm 22mm 22mm 22mm;
+      @bottom-left {
+        content: "{{ production_name or production_id }}";
+        font-size: 7pt;
+        color: #888;
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+      }
+      @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 7pt;
+        color: #888;
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+        letter-spacing: 0.04em;
+      }
+      @bottom-right {
+        content: "{{ version_display }}  |  CYBER RONIN CONTROL";
+        font-size: 7pt;
+        color: #888;
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+        letter-spacing: 0.04em;
+      }
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; }
+    }
+
+    /* --- Typography scale --- */
+    :root {
+      --font-sans: 'Helvetica Neue', Arial, Helvetica, sans-serif;
+      --font-mono: 'Courier New', Courier, monospace;
+
+      --size-h1: 20pt;
+      --size-h2: 14pt;
+      --size-h3: 11pt;
+      --size-h4: 10pt;
+      --size-h5: 9pt;
+      --size-h6: 8pt;
+      --size-body: 9pt;
+      --size-small: 7.5pt;
+      --size-label: 6.5pt;
+
+      --weight-regular: 400;
+      --weight-medium: 500;
+      --weight-bold: 700;
+
+      --leading-tight: 1.2;
+      --leading-body: 1.5;
+      --leading-loose: 1.8;
+
+      /* Vertical rhythm unit: 6pt = 2mm */
+      --space-1: 2mm;
+      --space-2: 4mm;
+      --space-3: 6mm;
+      --space-4: 8mm;
+      --space-5: 12mm;
+      --space-6: 16mm;
+
+      /* Colour system — minimal, functional */
+      --color-ink: #111;
+      --color-secondary: #444;
+      --color-muted: #888;
+      --color-rule: #ccc;
+      --color-rule-strong: #888;
+      --color-alert-high: #c00;
+      --color-alert-medium: #c57200;
+      --color-alert-low: #2a6400;
+      --color-locked: #666;
+      --color-override: #c00;
+    }
+
+    /* --- Base --- */
+    html { font-size: 9pt; }
+    body {
+      font-family: var(--font-sans);
+      font-size: var(--size-body);
+      line-height: var(--leading-body);
+      color: var(--color-ink);
+      background: #fff;
+    }
+
+    /* --- Headings --- */
+    h1 { font-size: var(--size-h1); font-weight: var(--weight-bold); line-height: var(--leading-tight); letter-spacing: -0.02em; }
+    h2 { font-size: var(--size-h2); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+    h3 { font-size: var(--size-h3); font-weight: var(--weight-bold); line-height: var(--leading-tight); letter-spacing: 0.01em; }
+    h4 { font-size: var(--size-h4); font-weight: var(--weight-bold); }
+    h5 { font-size: var(--size-h5); font-weight: var(--weight-medium); }
+    h6 { font-size: var(--size-h6); font-weight: var(--weight-medium); text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-secondary); }
+    p  { font-size: var(--size-body); line-height: var(--leading-body); }
+    small, .small { font-size: var(--size-small); color: var(--color-secondary); }
+
+    /* --- Document header --- */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: var(--space-3);
+      border-bottom: 1.5pt solid var(--color-ink);
+      margin-bottom: var(--space-4);
+    }
+    .doc-header__left h1 { margin-bottom: var(--space-1); }
+    .doc-header__left .doc-type {
+      font-size: var(--size-h3);
+      font-weight: var(--weight-medium);
+      color: var(--color-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .doc-header__right {
+      text-align: right;
+      font-size: var(--size-small);
+      color: var(--color-muted);
+      line-height: var(--leading-loose);
+    }
+    .doc-header__right .version-badge {
+      display: inline-block;
+      font-weight: var(--weight-bold);
+      color: var(--color-ink);
+      font-size: var(--size-body);
+    }
+
+    /* Locked / sent status banner */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 6pt;
+      padding: var(--space-2) var(--space-3);
+      margin-bottom: var(--space-3);
+      font-size: var(--size-small);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .status-banner--locked {
+      background: #f5f5f0;
+      border-left: 3pt solid #666;
+      color: #444;
+    }
+    .status-banner--sent {
+      background: #f0f5f0;
+      border-left: 3pt solid #2a6400;
+      color: #2a6400;
+    }
+
+    /* Override banner */
+    .override-banner {
+      background: #fff5f5;
+      border-left: 3pt solid var(--color-override);
+      padding: var(--space-2) var(--space-3);
+      margin-bottom: var(--space-3);
+      font-size: var(--size-small);
+      color: var(--color-override);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* --- Section wrapper --- */
+    .section {
+      margin-bottom: var(--space-4);
+      page-break-inside: avoid;
+    }
+    .section-header {
+      border-bottom: 0.5pt solid var(--color-rule-strong);
+      padding-bottom: var(--space-1);
+      margin-bottom: var(--space-2);
+    }
+    .section-header h6 {
+      margin: 0;
+    }
+
+    /* --- Metadata block --- */
+    .meta-block {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-2) var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+    .meta-item { }
+    .meta-label {
+      font-size: var(--size-label);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-muted);
+      display: block;
+      margin-bottom: 0.5mm;
+    }
+    .meta-value {
+      font-size: var(--size-body);
+      font-weight: var(--weight-medium);
+      color: var(--color-ink);
+    }
+
+    /* --- Table --- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--size-body);
+    }
+    thead th {
+      font-size: var(--size-label);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-secondary);
+      border-bottom: 0.5pt solid var(--color-rule-strong);
+      padding: var(--space-1) var(--space-2) var(--space-1) 0;
+      text-align: left;
+    }
+    tbody td {
+      padding: var(--space-1) var(--space-2) var(--space-1) 0;
+      border-bottom: 0.25pt solid var(--color-rule);
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* --- Field lock markers --- */
+    .field-locked {
+      color: var(--color-locked);
+    }
+    [data-field-type="SYSTEM_LOCKED"] {
+      cursor: not-allowed;
+    }
+
+    /* --- Editable block --- */
+    .editable-block {
+      min-height: 10mm;
+      padding: var(--space-2);
+      border: 0.25pt dashed var(--color-rule);
+      font-size: var(--size-body);
+      line-height: var(--leading-body);
+      white-space: pre-wrap;
+    }
+    .editable-block:empty::before {
+      content: attr(data-placeholder);
+      color: var(--color-muted);
+      font-style: italic;
+    }
+
+    /* --- AI suggestion block --- */
+    .ai-block {
+      padding: var(--space-2);
+      border-left: 2pt solid var(--color-muted);
+      font-size: var(--size-body);
+      line-height: var(--leading-body);
+      color: var(--color-secondary);
+    }
+    .ai-block[data-status="pending"]::before {
+      display: block;
+      content: "AI SUGGESTION — PENDING APPROVAL";
+      font-size: var(--size-label);
+      font-weight: var(--weight-bold);
+      letter-spacing: 0.08em;
+      color: var(--color-alert-medium);
+      margin-bottom: var(--space-1);
+    }
+    .ai-block[data-status="approved"] {
+      color: var(--color-ink);
+      border-left-color: var(--color-alert-low);
+    }
+
+    /* --- Risk severity badges --- */
+    .badge {
+      display: inline-block;
+      padding: 0.5mm 2mm;
+      font-size: var(--size-label);
+      font-weight: var(--weight-bold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .badge--high   { color: var(--color-alert-high); }
+    .badge--medium { color: var(--color-alert-medium); }
+    .badge--low    { color: var(--color-alert-low); }
+
+    /* --- Rule --- */
+    hr {
+      border: none;
+      border-top: 0.5pt solid var(--color-rule);
+      margin: var(--space-3) 0;
+    }
+
+    /* --- Document footer (printed via @page, but also visible on screen) --- */
+    .doc-footer {
+      margin-top: var(--space-5);
+      padding-top: var(--space-2);
+      border-top: 0.5pt solid var(--color-rule);
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--size-small);
+      color: var(--color-muted);
+    }
+  </style>
+</head>
+<body>
+
+  {# ── Document header ─────────────────────────────────── #}
+  <header class="doc-header">
+    <div class="doc-header__left">
+      <h1>{{ production_name }}</h1>
+      <div class="doc-type">{% block document_type %}Document{% endblock %}</div>
+    </div>
+    <div class="doc-header__right">
+      <span class="version-badge">{{ version_display }}</span><br>
+      {{ generated_at }}<br>
+      {{ production_id }}
+    </div>
+  </header>
+
+  {# ── Locked / sent banner ─────────────────────────────────── #}
+  {% if doc_status == 'locked' %}
+  <div class="status-banner status-banner--locked" role="status">
+    &#128274; LOCKED VERSION — This document is frozen. Edits require a new revision.
+  </div>
+  {% elif doc_status == 'sent' %}
+  <div class="status-banner status-banner--sent" role="status">
+    &#10003; SENT — This version has been distributed.
+  </div>
+  {% endif %}
+
+  {# ── Override banner (shown only when override_flag is True) ── #}
+  {% if override_flag %}
+  <div class="override-banner" role="alert">
+    &#9888; MODIFIED — OUT OF SYNC: {{ override_reason or "Manual override detected. Regenerate from source to resolve." }}
+  </div>
+  {% endif %}
+
+  {# ── Document body ────────────────────────────────────── #}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {# ── Document footer ──────────────────────────────────── #}
+  <footer class="doc-footer no-print">
+    <span>{{ version_display }}</span>
+    <span>CYBER RONIN CONTROL</span>
+    <span>{{ generated_at }}</span>
+  </footer>
+
+</body>
+</html>

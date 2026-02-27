@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block document_type %}Operational Notice{% endblock %}
+
+{% block content %}
+
+{# ── 1. Notice Metadata ─────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Notice Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Version</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ version_display }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Issued</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ generated_at }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Notice Body ─────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Notice Body</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="notice_body"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Enter the operational notice content. Maximum 5000 characters."
+    style="min-height: 40mm;"
+  >{{ notice_body | default("") }}</div>
+</div>
+
+{# ── 3. Operational Notes ───────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Operational Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="operational_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Supporting operational context or additional directives."
+  >{{ operational_notes | default("") }}</div>
+</div>
+
+{# ── 4. Distribution ────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Distribution</h6></div>
+  <p class="small" data-field-type="DATA_BOUND">
+    {% if crew %}
+      All crew — {{ crew | length }} member{{ "s" if crew | length != 1 }}.
+    {% else %}
+      No crew distribution list available.
+    {% endif %}
+  </p>
+</div>
+
+{% endblock %}

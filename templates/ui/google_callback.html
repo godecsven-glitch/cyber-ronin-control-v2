@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Completing Sign In — Cyberronin</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .callback-status {
+      text-align: center;
+      padding: 60px 20px;
+    }
+    .status-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(37, 99, 235, 0.1);
+      color: var(--primary);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .status-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+    .status-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .status-message {
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+    .status-icon.error {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      animation: none;
+    }
+    .status-icon.success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      animation: none;
+    }
+  </style>
+</head>
+<body class="login-page">
+
+<div class="login-wrap">
+  <!-- Logo + brand -->
+  <div class="login-header">
+    <div class="login-logo-mark">
+      <svg width="28" height="28" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect width="22" height="22" rx="5" fill="var(--primary)"/>
+        <path d="M6 16 L11 6 L16 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 13h6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="login-brand-name">Cyberronin</div>
+  </div>
+
+  <!-- Card -->
+  <div class="login-card">
+    <div class="callback-status" id="callback-status">
+      <!-- Loading State -->
+      <div id="loading-state">
+        <div class="status-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Completing sign in...</h1>
+        <p class="status-message">Please wait while we finish setting up your account.</p>
+      </div>
+
+      <!-- Success State -->
+      <div id="success-state" style="display: none;">
+        <div class="status-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Welcome!</h1>
+        <p class="status-message">You're all set. Redirecting to dashboard...</p>
+      </div>
+
+      <!-- Error State -->
+      <div id="error-state" style="display: none;">
+        <div class="status-icon error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Sign in failed</h1>
+        <p class="status-message" id="error-message">Something went wrong. Please try again.</p>
+        <a href="/ui/login" class="btn btn-primary btn-block" style="margin-top: 24px;">Back to Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-footer">© 2026 Cyberronin. All rights reserved.</div>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script>
+  (function() {
+    // Parse URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const accessToken = urlParams.get('access_token');
+    const userId = urlParams.get('user_id');
+    const email = urlParams.get('email');
+    const orgId = urlParams.get('org_id');
+    const role = urlParams.get('role');
+    const tier = urlParams.get('tier');
+    
+    const loadingState = document.getElementById('loading-state');
+    const successState = document.getElementById('success-state');
+    const errorState = document.getElementById('error-state');
+    const errorMessage = document.getElementById('error-message');
+
+    function showError(message) {
+      loadingState.style.display = 'none';
+      successState.style.display = 'none';
+      errorState.style.display = 'block';
+      errorMessage.textContent = message;
+    }
+
+    function showSuccess() {
+      loadingState.style.display = 'none';
+      successState.style.display = 'block';
+      errorState.style.display = 'none';
+    }
+
+    // Check for errors first
+    const error = urlParams.get('error');
+    if (error) {
+      const errorMessages = {
+        'google_not_configured': 'Google sign-in is not configured on this server.',
+        'invalid_state': 'Invalid security token. Please try again.',
+        'token_exchange_failed': 'Failed to authenticate with Google. Please try again.',
+        'token_verification_failed': 'Could not verify your identity. Please try again.',
+        'no_email': 'Google account did not provide an email address.',
+      };
+      showError(errorMessages[error] || 'Sign in failed. Please try again.');
+      return;
+    }
+
+    // Validate required parameters
+    if (!accessToken || !userId || !email) {
+      showError('Invalid sign-in response. Missing required information.');
+      return;
+    }
+
+    // Store auth data
+    try {
+      localStorage.setItem('crc_access_token', accessToken);
+      localStorage.setItem('crc_user_id', userId);
+      localStorage.setItem('crc_email', email);
+      if (orgId) localStorage.setItem('crc_org_id', orgId);
+      if (role) localStorage.setItem('crc_role', role);
+      if (tier) localStorage.setItem('crc_tier', tier);
+      
+      // Show success and redirect
+      showSuccess();
+      
+      setTimeout(function() {
+        window.location.href = '/ui/dashboard';
+      }, 1500);
+      
+    } catch (e) {
+      showError('Failed to save login information. Please try again.');
+    }
+  })();
+</script>
+
+</body>
+</html>

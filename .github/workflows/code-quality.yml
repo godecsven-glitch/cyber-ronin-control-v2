@@ -1,0 +1,52 @@
+name: Code Quality
+
+on:
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-quality:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e ".[test,dev]"
+
+      - name: Run ruff check
+        run: ruff check .
+
+      - name: Run ruff format check
+        run: ruff format --check .
+
+      - name: Run mypy (changed files only)
+        run: |
+          # Get list of changed Python files
+          CHANGED_FILES=$(git diff --name-only --diff-filter=ACMRT origin/${{ github.base_ref }}...HEAD | grep -E '\.py$' || true)
+          if [ -n "$CHANGED_FILES" ]; then
+            echo "Checking types for changed files:"
+            echo "$CHANGED_FILES"
+            mypy --ignore-missing-imports $CHANGED_FILES
+          else
+            echo "No Python files changed, skipping mypy"
+          fi
+
+      - name: Run tests (affected only)
+        run: |
+          # Run tests with fail-fast for quick feedback
+          pytest -x --timeout=60

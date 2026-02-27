@@ -1,0 +1,536 @@
+{% extends "ui/base.html" %}
+
+{% block title %}Documents - Cyber Ronin Control{% endblock %}
+
+{% block nav_documents %}active{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ─────────────────────────────────────────────── -->
+<div class="toolbar">
+  <h1 class="toolbar-title">Documents</h1>
+  <div class="toolbar-actions">
+    <a href="/ui/document-templates" class="btn btn-secondary">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+        <path d="M2 4l2-2h8l2 2"/>
+      </svg>
+      Document Templates
+    </a>
+    <span class="storage-mode-indicator" id="storageModeIndicator" style="display: none;">
+      <span class="mode-label"></span>
+    </span>
+    <a href="/ui/storage-settings" class="btn btn-secondary" title="Storage & Sync Settings">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+      </svg>
+    </a>
+    <button class="btn btn-primary" id="upload-btn">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 2v8M4 6l4-4 4 4M2 14h12"/>
+      </svg>
+      Upload Document
+    </button>
+  </div>
+</div>
+
+<!-- ── Stats Row ───────────────────────────────────────────────── -->
+<div class="stats-row" style="margin-bottom: 16px;">
+  <div class="stat-card">
+    <div class="stat-card-value" id="stat-total">—</div>
+    <div class="stat-card-label">Total Documents</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-value" id="stat-pending">—</div>
+    <div class="stat-card-label">Pending Approval</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-value" id="stat-expiring">—</div>
+    <div class="stat-card-label">Expiring Soon</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-value" id="stat-expired">—</div>
+    <div class="stat-card-label">Expired</div>
+  </div>
+</div>
+
+<!-- ── Main Content ────────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <!-- Folder Navigation - Matches The_Map_Pro structure -->
+    <div class="folder-nav" id="folder-nav">
+      <button class="folder-btn active" data-folder="all">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="1.5" y="3" width="13" height="10" rx="1.5"/>
+          <path d="M1.5 6h13"/>
+        </svg>
+        All Documents
+      </button>
+      <button class="folder-btn" data-folder="development">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+          <path d="M2 4l2-2h8l2 2"/>
+        </svg>
+        01_Development
+      </button>
+      <button class="folder-btn" data-folder="pre-production">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+          <path d="M2 4l2-2h8l2 2"/>
+        </svg>
+        02_Pre_Production
+      </button>
+      <button class="folder-btn" data-folder="production">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+          <path d="M2 4l2-2h8l2 2"/>
+        </svg>
+        03_Production
+      </button>
+      <button class="folder-btn" data-folder="post-production">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+          <path d="M2 4l2-2h8l2 2"/>
+        </svg>
+        04_Post_Production
+      </button>
+      <button class="folder-btn" data-folder="delivery">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+          <path d="M2 4l2-2h8l2 2"/>
+        </svg>
+        05_Delivery
+      </button>
+      <button class="folder-btn" data-folder="client-management">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+          <path d="M2 14s1-4 6-4 6 4 6 4"/>
+        </svg>
+        06_Client_Management
+      </button>
+    </div>
+    
+    <!-- Filters -->
+    <div class="toolbar" style="padding: 0; margin-top: 12px;">
+      <div class="filter-group">
+        <select class="form-select" id="status-filter" style="width: auto; min-width: 140px;">
+          <option value="all">All Status</option>
+          <option value="verified">✓ Approved</option>
+          <option value="pending">⏳ Pending</option>
+          <option value="rejected">✗ Rejected</option>
+          <option value="expired">⚠️ Expired</option>
+        </select>
+        <select class="form-select" id="type-filter" style="width: auto; min-width: 140px;">
+          <option value="all">All Types</option>
+          <option value="pdf">PDF</option>
+          <option value="doc">Word</option>
+          <option value="image">Image</option>
+          <option value="xls">Excel</option>
+        </select>
+      </div>
+      <div class="search-box">
+        <input type="text" class="form-input" id="doc-search" placeholder="Search documents..." style="width: 260px;">
+      </div>
+    </div>
+  </div>
+  
+  <div class="card-body" style="padding: 0;">
+    <!-- Upload Drop Zone (hidden by default) -->
+    <div class="upload-zone" id="upload-zone" style="display: none;">
+      <div class="upload-zone-inner">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary); margin-bottom: 12px;">
+          <path d="M12 2v12M7 7l5-5 5 5M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17"/>
+        </svg>
+        <p style="font-size: 16px; font-weight: 500; margin-bottom: 4px;">Drop files here to upload</p>
+        <p style="font-size: 13px; color: var(--text-secondary);">or click to browse</p>
+        <input type="file" id="file-input" multiple style="display: none;">
+      </div>
+    </div>
+    
+    <!-- Documents Table -->
+    <div class="table-wrap">
+      <table class="data-table" id="documents-table">
+        <thead>
+          <tr>
+            <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+            <th>Document</th>
+            <th>Category</th>
+            <th>Uploaded</th>
+            <th>Status</th>
+            <th>Expiration</th>
+            <th style="width: 120px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="documents-tbody">
+          <!-- Loading state -->
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 48px;">
+              <div class="loading-spinner"></div>
+              <p style="color: var(--text-secondary); margin-top: 12px;">Loading documents...</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Empty State (hidden by default) -->
+    <div class="empty-state" id="empty-state" style="display: none;">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--border); margin-bottom: 16px;">
+        <path d="M9 13h6M9 17h6M9 9h2M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+      </svg>
+      <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">No documents yet</h3>
+      <p style="color: var(--text-secondary); margin-bottom: 16px;">Upload your first production document to get started.</p>
+      <button class="btn btn-primary" onclick="document.getElementById('upload-btn').click()">
+        Upload Document
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Upload Modal ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="upload-modal" style="display: none;">
+  <div class="modal" style="max-width: 560px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Upload Document</h3>
+      <button class="modal-close" id="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="upload-zone" id="modal-upload-zone" style="margin-bottom: 16px;">
+        <div class="upload-zone-inner" style="padding: 32px;">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary); margin-bottom: 8px;">
+            <path d="M12 2v12M7 7l5-5 5 5M2 17l.62 2.48A2 2 0 0 0 4.56 21h14.88a2 2 0 0 0 1.94-1.52L22 17"/>
+          </svg>
+          <p style="font-size: 14px; font-weight: 500;">Drop files here or click to browse</p>
+          <p style="font-size: 12px; color: var(--text-secondary);">PDF, Word, Excel, Images up to 50MB</p>
+          <input type="file" id="modal-file-input" multiple style="display: none;">
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="upload-category">
+          <option value="">Auto-detect from filename</option>
+          <option value="development">Development</option>
+          <option value="pre-production">Pre-Production</option>
+          <option value="production">Production</option>
+          <option value="post-production">Post-Production</option>
+          <option value="insurance">Insurance</option>
+          <option value="permits">Permits</option>
+          <option value="contracts">Contracts</option>
+          <option value="budget">Budget</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Expiration Date (if applicable)</label>
+        <input type="date" class="form-input" id="upload-expiry">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-check">
+          <input type="checkbox" id="upload-required" class="form-check-input">
+          <span class="form-check-label">Required for production readiness</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+      <button class="btn btn-primary" id="modal-upload">Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Document Preview Modal ─────────────────────────────────── -->
+<div class="modal-overlay" id="preview-modal" style="display: none;">
+  <div class="modal" style="max-width: 720px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="preview-title">Document Preview</h3>
+      <button class="modal-close" id="preview-close">&times;</button>
+    </div>
+    <div class="modal-body" id="preview-body">
+      <!-- Preview content loaded dynamically -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="preview-download">Download</button>
+      <button class="btn btn-success" id="preview-approve" style="display: none;">Approve</button>
+      <button class="btn btn-danger" id="preview-reject" style="display: none;">Reject</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Styles ──────────────────────────────────────────────────── -->
+<style>
+/* Folder Navigation */
+.folder-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.folder-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.folder-btn:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.folder-btn.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.folder-btn svg {
+  flex-shrink: 0;
+}
+
+/* Upload Zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  margin: 16px;
+  transition: all 0.2s;
+}
+
+.upload-zone.dragover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.upload-zone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  cursor: pointer;
+}
+
+.upload-zone:hover {
+  border-color: var(--primary);
+}
+
+/* Stats Cards */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.stat-card-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.stat-card-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.status-badge.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-badge.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge.expired {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge.expiring {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+/* Document Row */
+.doc-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.doc-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.doc-icon.pdf {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.doc-icon.doc {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.doc-icon.xls {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.doc-icon.img {
+  background: #f3e8ff;
+  color: #9333ea;
+}
+
+.doc-icon.default {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.doc-title {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.doc-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Loading Spinner */
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Sidebar Badge */
+.sidebar-badge {
+  margin-left: auto;
+  width: 18px;
+  height: 18px;
+  background: var(--red);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sync Indicators */
+.sync-indicator {
+  margin-left: 6px;
+  font-size: 12px;
+  cursor: help;
+}
+
+.sync-indicator.synced {
+  opacity: 0.7;
+}
+
+.sync-indicator.pending {
+  opacity: 0.5;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Storage Mode Indicator */
+.storage-mode-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--bg-muted);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.storage-mode-indicator.hybrid {
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--accent);
+}
+
+.storage-mode-indicator.cloud {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--green);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .folder-nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 8px;
+  }
+  
+  .folder-btn {
+    white-space: nowrap;
+  }
+}
+</style>
+
+<!-- ── Scripts ─────────────────────────────────────────────────── -->
+<script src="/static/js/documents.js"></script>
+{% endblock %}

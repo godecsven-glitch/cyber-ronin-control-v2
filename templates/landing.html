@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cyberronin — Structured, version-controlled call sheets built for real production teams.">
+    <title>Cyberronin — Production Call Sheet Infrastructure</title>
+
+    <!-- Japanese Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        
+        :root {
+            /* Japanese Ink Palette */
+            --ink-black: #1a1a1a;
+            --ink-charcoal: #2c2c2c;
+            --ink-grey: #4a4a4a;
+            --ink-light: #8a8a8a;
+            --paper-washi: #f7f5f0;
+            --paper-aged: #ebe7e0;
+            --paper-shadow: #d4d0c8;
+            --vermillion: #c41e3a;
+            --vermillion-dim: rgba(196, 30, 58, 0.08);
+            --gold: #c9a961;
+            --gold-dim: rgba(201, 169, 97, 0.15);
+        }
+        
+        html { 
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+        
+        body {
+            font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--paper-washi);
+            color: var(--ink-black);
+            overflow-x: hidden;
+            margin: 0; 
+            padding: 0;
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+        }
+        
+        /* Japanese Serif for dramatic moments */
+        .font-serif-jp { 
+            font-family: 'Noto Serif JP', 'Times New Roman', serif;
+            font-weight: 300;
+            letter-spacing: 0.04em;
+        }
+        
+        /* Geometric for data/mono feel */
+        .font-mono-data { 
+            font-family: 'Zen Kaku Gothic New', monospace;
+            font-weight: 400;
+            letter-spacing: 0.08em;
+        }
+        
+        /* Washi Paper Texture Overlay */
+        .washi-texture {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            pointer-events: none; 
+            z-index: 9999; 
+            opacity: 0.4;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='washi'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23washi)'/%3E%3C/svg%3E");
+            mix-blend-mode: multiply;
+        }
+        
+        /* Subtle grain for depth */
+        .grain-overlay {
+            position: fixed;
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            pointer-events: none; 
+            z-index: 9998; 
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Magnetic hover - refined */
+        .magnetic-btn { 
+            transition: all 0.5s cubic-bezier(0.25, 0.1, 0.25, 1); 
+        }
+        .magnetic-btn:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(26, 26, 26, 0.12);
+        }
+
+        /* Ink cursor blink */
+        @keyframes blink { 
+            0%, 100% { opacity: 1; } 
+            50% { opacity: 0; } 
+        }
+        .cursor-blink { 
+            animation: blink 1.2s infinite; 
+            display: inline-block; 
+            width: 2px; 
+            height: 1.2em; 
+            background: var(--vermillion); 
+            margin-left: 4px; 
+            vertical-align: middle;
+        }
+
+        /* Gentle pulse */
+        @keyframes pulse-anim { 
+            0%, 100% { opacity: 0.6; transform: scale(1); } 
+            50% { opacity: 1; transform: scale(1.05); } 
+        }
+        .pulse-dot { 
+            animation: pulse-anim 3s ease-in-out infinite; 
+        }
+
+        /* Shoji door slide animation */
+        @keyframes shoji-slide {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes ink-spread {
+            from { clip-path: circle(0% at 50% 50%); opacity: 0; }
+            to { clip-path: circle(100% at 50% 50%); opacity: 1; }
+        }
+
+        /* Protocol cards - sticky */
+        .protocol-card {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            will-change: transform, filter, opacity;
+        }
+
+        /* Shuffler track */
+        .shuffler-track {
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar - transparent to ink transition */
+        #navbar { 
+            background: transparent;
+            transition: all 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+        #navbar.scrolled {
+            background: rgba(247, 245, 240, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(26, 26, 26, 0.06);
+            box-shadow: 0 4px 40px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Vertical text for accent */
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            letter-spacing: 0.3em;
+        }
+
+        /* Ink wash gradient */
+        .ink-wash {
+            background: linear-gradient(
+                180deg,
+                rgba(26, 26, 26, 0) 0%,
+                rgba(26, 26, 26, 0.02) 20%,
+                rgba(26, 26, 26, 0.05) 50%,
+                rgba(26, 26, 26, 0.02) 80%,
+                rgba(26, 26, 26, 0) 100%
+            );
+        }
+
+        /* Sumi-e brush stroke effect borders */
+        .brush-border-bottom {
+            position: relative;
+        }
+        .brush-border-bottom::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                var(--ink-light) 20%,
+                var(--ink-light) 80%,
+                transparent 100%
+            );
+            opacity: 0.3;
+        }
+
+        /* Card shadows - softer, more organic */
+        .card-shadow {
+            box-shadow: 
+                0 2px 4px rgba(26, 26, 26, 0.02),
+                0 8px 16px rgba(26, 26, 26, 0.03),
+                0 16px 32px rgba(26, 26, 26, 0.04);
+        }
+
+        /* Day cell refined */
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Zen Kaku Gothic New', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            background: rgba(26, 26, 26, 0.03);
+            color: rgba(26, 26, 26, 0.4);
+            transition: all 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+        .day-cell.active { 
+            background: var(--vermillion); 
+            color: var(--paper-washi);
+        }
+
+        /* Pricing card featured glow */
+        .pricing-featured {
+            box-shadow: 
+                0 0 0 1px var(--vermillion),
+                0 0 0 4px var(--paper-washi),
+                0 20px 60px rgba(196, 30, 58, 0.15);
+        }
+    </style>
+</head>
+<body>
+<div class="washi-texture"></div>
+<div class="grain-overlay"></div>
+
+<!-- ═══ NAVBAR ═══════════════════════════════════════════════════════════ -->
+<nav id="navbar" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-8 py-4" style="transform:translateX(-50%)">
+    <div class="flex items-center justify-between gap-12">
+        <div id="nav-brand" class="font-serif-jp text-lg tracking-widest" style="color:var(--paper-washi)">Cyberronin</div>
+        <div id="nav-links" class="hidden md:flex items-center gap-10 font-mono-data text-xs tracking-widest uppercase" style="color:rgba(247,245,240,0.7)">
+            <a href="#features"   class="hover:text-[#c41e3a] transition-colors duration-500 relative group">
+                Features
+                <span class="absolute -bottom-1 left-0 w-0 h-px bg-[#c41e3a] transition-all duration-500 group-hover:w-full"></span>
+            </a>
+            <a href="#philosophy" class="hover:text-[#c41e3a] transition-colors duration-500 relative group">
+                Philosophy
+                <span class="absolute -bottom-1 left-0 w-0 h-px bg-[#c41e3a] transition-all duration-500 group-hover:w-full"></span>
+            </a>
+            <a href="#workflow"   class="hover:text-[#c41e3a] transition-colors duration-500 relative group">
+                Workflow
+                <span class="absolute -bottom-1 left-0 w-0 h-px bg-[#c41e3a] transition-all duration-500 group-hover:w-full"></span>
+            </a>
+            <a href="#pricing"    class="hover:text-[#c41e3a] transition-colors duration-500 relative group">
+                Pricing
+                <span class="absolute -bottom-1 left-0 w-0 h-px bg-[#c41e3a] transition-all duration-500 group-hover:w-full"></span>
+            </a>
+        </div>
+        <button id="nav-cta" onclick="window.location.href='/ui/login'" 
+                class="magnetic-btn px-6 py-2.5 text-sm transition-all duration-500 relative overflow-hidden group"
+                style="background:transparent; color:var(--paper-washi); border:1px solid rgba(247,245,240,0.3)">
+            <span class="relative z-10">Try for Free</span>
+            <div class="absolute inset-0 bg-[#c41e3a] transform -translate-x-full group-hover:translate-x-0 transition-transform duration-500"></div>
+        </button>
+    </div>
+</nav>
+
+<!-- ═══ HERO ══════════════════════════════════════════════════════════════ -->
+<section id="hero" class="relative w-full overflow-hidden flex items-end" style="height:100dvh; background:var(--ink-black)">
+    <div class="absolute inset-0 z-0">
+        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=2069&auto=format&fit=crop"
+             alt="Production infrastructure" 
+             class="w-full h-full object-cover" 
+             style="opacity:0.5; filter: grayscale(100%) contrast(1.1)" />
+        <div class="absolute inset-0" style="background:linear-gradient(to top, var(--ink-black) 0%, rgba(26,26,26,0.7) 40%, rgba(26,26,26,0.3) 70%, transparent 100%)"></div>
+        <!-- Ink wash overlay -->
+        <div class="absolute inset-0 ink-wash opacity-30"></div>
+    </div>
+    
+    <!-- Vertical accent line -->
+    <div class="absolute left-8 md:left-16 top-1/2 -translate-y-1/2 w-px h-32 md:h-48" style="background:linear-gradient(to bottom, transparent, var(--vermillion), transparent); opacity:0.6"></div>
+    
+    <div class="relative z-10 w-full px-6 md:px-16 lg:px-24 pb-24 md:pb-32" style="max-width:1280px">
+        <div style="margin-bottom:12px">
+            <p class="font-mono-data text-xs tracking-[0.3em] uppercase mb-6" style="color:rgba(247,245,240,0.5); opacity:0; transform:translateY(20px)" id="hero-eyebrow">
+                Production Infrastructure
+            </p>
+            <h1 class="hero-line-1 text-4xl md:text-6xl lg:text-7xl font-light tracking-wide"
+                style="color:var(--paper-washi); line-height:1.2; opacity:0; transform:translateY(40px)">
+                Control Begins With
+            </h1>
+            <h1 class="hero-line-2 font-serif-jp text-4xl md:text-6xl lg:text-7xl italic"
+                style="color:var(--vermillion); line-height:1.2; margin-left:clamp(24px,4vw,64px); opacity:0; transform:translateY(40px)">
+                the Call Sheet.
+            </h1>
+        </div>
+        <p class="hero-sub mt-10 max-w-md text-base md:text-lg font-light leading-relaxed"
+           style="color:rgba(247,245,240,0.65); margin-left:clamp(24px,4vw,64px); opacity:0; transform:translateY(30px)">
+            Structured, version-controlled call sheets built for real production teams. The foundation of a future AI-supported production system.
+        </p>
+        <div class="hero-cta mt-12 flex items-center gap-8"
+             style="margin-left:clamp(24px,4vw,64px); opacity:0; transform:translateY(20px)">
+            <button class="magnetic-btn px-8 py-4 text-sm tracking-widest uppercase flex items-center gap-4 transition-all duration-500 relative overflow-hidden group"
+                    style="background:var(--vermillion); color:var(--paper-washi); border:none"
+                    onmouseover="this.style.boxShadow='0 8px 30px rgba(196,30,58,0.3)'"
+                    onmouseout="this.style.boxShadow='none'">
+                <span class="relative z-10">Try for Free</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="relative z-10 transition-transform duration-500 group-hover:translate-x-1"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="font-mono-data text-xs tracking-widest uppercase transition-all duration-500 relative group"
+                    style="color:rgba(247,245,240,0.5)"
+                    onmouseover="this.style.color='var(--paper-washi)'" 
+                    onmouseout="this.style.color='rgba(247,245,240,0.5)'">
+                See It Work
+                <span class="absolute -bottom-1 left-0 w-0 h-px bg-[var(--paper-washi)] transition-all duration-500 group-hover:w-full"></span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2" style="opacity:0.4">
+        <span class="font-mono-data text-xs tracking-widest uppercase" style="color:var(--paper-washi)">Scroll</span>
+        <div class="w-px h-8" style="background:linear-gradient(to bottom, var(--paper-washi), transparent)"></div>
+    </div>
+</section>
+
+<!-- ═══ FEATURES ══════════════════════════════════════════════════════════ -->
+<section id="features" class="relative py-32 px-6 md:px-16 lg:px-24" style="background:var(--paper-washi)">
+    <div class="max-w-6xl mx-auto">
+        <div class="mb-20">
+            <span class="font-mono-data text-xs tracking-[0.3em] uppercase mb-4 block" style="color:var(--vermillion)">Product</span>
+            <h2 class="text-3xl md:text-4xl font-light mb-4 tracking-wide" style="color:var(--ink-black)">What We Deliver</h2>
+            <div class="w-16 h-px mt-6" style="background:var(--vermillion); opacity:0.5"></div>
+            <p class="max-w-md mt-6 font-mono-data text-sm leading-relaxed" style="color:var(--ink-grey)">Three pillars of structured call sheet management built for real production teams.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+
+            <!-- ── Shuffler Card ── -->
+            <div id="shuffler-card" class="relative p-8 md:p-10 overflow-hidden card-shadow flex flex-col justify-between group"
+                 style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); height:420px; border-radius:2px">
+                <div class="absolute top-0 right-0 w-48 h-48 rounded-full transition-transform duration-700 group-hover:scale-110" 
+                     style="background:radial-gradient(circle, var(--vermillion-dim) 0%, transparent 70%); margin-right:-80px; margin-top:-80px"></div>
+                <div>
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-10 h-10 flex items-center justify-center" style="border:1px solid var(--ink-black); border-radius:50%">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </div>
+                        <span class="font-mono-data text-xs tracking-[0.2em] uppercase" style="color:var(--ink-light)">Create</span>
+                    </div>
+                    <h3 class="text-xl font-normal mb-4 tracking-wide" style="color:var(--ink-black)">Structured Call Sheet Creation</h3>
+                    <p class="text-sm leading-relaxed" style="color:var(--ink-grey); line-height:1.9">Create production-ready call sheets tied to projects and milestones. Every revision is tracked and version-numbered from first draft to final distribution.</p>
+                </div>
+                <div class="relative mt-8 border-t pt-6" style="border-color:rgba(26,26,26,0.08)">
+                    <div style="height:56px; overflow:hidden;">
+                        <div id="shuffler-track" class="shuffler-track">
+                            <div style="height:56px; display:flex; align-items:center">
+                                <span class="font-serif-jp text-2xl italic shuffler-item transition-colors duration-500" style="color:var(--vermillion)">Create</span>
+                            </div>
+                            <div style="height:56px; display:flex; align-items:center">
+                                <span class="font-serif-jp text-2xl italic shuffler-item transition-colors duration-500" style="color:rgba(26,26,26,0.2)">Lock</span>
+                            </div>
+                            <div style="height:56px; display:flex; align-items:center">
+                                <span class="font-serif-jp text-2xl italic shuffler-item transition-colors duration-500" style="color:rgba(26,26,26,0.2)">Distribute</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Typewriter Card ── -->
+            <div id="typewriter-card" class="relative p-8 md:p-10 overflow-hidden card-shadow flex flex-col justify-between group"
+                 style="background:var(--ink-charcoal); border:1px solid rgba(247,245,240,0.08); height:420px; border-radius:2px">
+                <div class="absolute inset-0" style="background:radial-gradient(circle at 30% 30%, rgba(196,30,58,0.08) 0%, transparent 60%)"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-10 h-10 flex items-center justify-center" style="border:1px solid var(--vermillion); border-radius:50%">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c41e3a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--vermillion)"></div>
+                            <span class="font-mono-data text-xs tracking-[0.2em] uppercase" style="color:var(--vermillion)">Integrity</span>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-normal mb-4 tracking-wide" style="color:var(--paper-washi)">Lock &amp; Integrity</h3>
+                    <p class="text-sm leading-relaxed mb-6" style="color:rgba(247,245,240,0.6); line-height:1.9">Once locked, a version is immutable. Every action is recorded — generated, locked, sent, downloaded. No overwritten documents. No lost history.</p>
+                </div>
+                <div class="relative z-10 p-4 font-mono-data text-sm" 
+                     style="background:rgba(26,26,26,0.6); border:1px solid rgba(196,30,58,0.2); border-radius:2px; color:var(--vermillion)">
+                    <span style="color:rgba(247,245,240,0.4); margin-right:8px">›</span><span id="typewriter-text"></span><span class="cursor-blink"></span>
+                </div>
+            </div>
+
+            <!-- ── Scheduler Card ── -->
+            <div id="scheduler-card" class="relative p-8 md:p-10 overflow-hidden card-shadow flex flex-col justify-between group"
+                 style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); height:420px; border-radius:2px">
+                <div>
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-10 h-10 flex items-center justify-center" style="border:1px solid var(--ink-black); border-radius:50%">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <span class="font-mono-data text-xs tracking-[0.2em] uppercase" style="color:var(--ink-light)">Revision</span>
+                    </div>
+                    <h3 class="text-xl font-normal mb-4 tracking-wide" style="color:var(--ink-black)">Revision Workflow</h3>
+                    <p class="text-sm leading-relaxed" style="color:var(--ink-grey); line-height:1.9">Duplicate any call sheet to start a new revision without losing history. Broadcast-ready PDF export — clean, professional, ready for crew distribution.</p>
+                </div>
+                <div class="relative mt-8" id="day-grid-wrapper">
+                    <div id="day-grid" style="display:grid; grid-template-columns:repeat(7,1fr); gap:6px">
+                        <div class="day-cell" data-idx="0">S</div>
+                        <div class="day-cell" data-idx="1">M</div>
+                        <div class="day-cell" data-idx="2">T</div>
+                        <div class="day-cell" data-idx="3">W</div>
+                        <div class="day-cell" data-idx="4">T</div>
+                        <div class="day-cell" data-idx="5">F</div>
+                        <div class="day-cell" data-idx="6">S</div>
+                    </div>
+                    <div id="sched-cursor" style="position:absolute;width:20px;height:20px;pointer-events:none;transition:left 0.7s cubic-bezier(0.25, 0.1, 0.25, 1),top 0.7s cubic-bezier(0.25, 0.1, 0.25, 1);opacity:0;z-index:20;transform:translate(-50%,-50%)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 3L10.07 19.97L12.58 12.58L19.97 10.07L3 3Z" fill="var(--ink-black)" stroke="var(--vermillion)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                        <div id="sched-label" style="position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);background:var(--ink-black);color:var(--paper-washi);font-size:10px;font-family:'Zen Kaku Gothic New',monospace;padding:2px 8px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity 0.4s">NEW REVISION</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ PHILOSOPHY ════════════════════════════════════════════════════════ -->
+<section id="philosophy" class="relative py-40 px-6 md:px-16 lg:px-24 overflow-hidden" style="background:var(--ink-black)">
+    <!-- Subtle ink wash background -->
+    <div class="absolute inset-0" style="opacity:0.15">
+        <div class="absolute inset-0" style="background:radial-gradient(ellipse at 20% 50%, rgba(196,30,58,0.1) 0%, transparent 50%)"></div>
+        <div class="absolute inset-0" style="background:radial-gradient(ellipse at 80% 30%, rgba(201,169,97,0.05) 0%, transparent 40%)"></div>
+    </div>
+    
+    <!-- Vertical line accent -->
+    <div class="absolute left-8 md:left-16 top-1/2 -translate-y-1/2 h-64 w-px hidden md:block" style="background:linear-gradient(to bottom, transparent, var(--vermillion), transparent); opacity:0.3"></div>
+    
+    <div class="relative z-10 max-w-4xl mx-auto md:mx-0 md:ml-24">
+        <p class="philosophy-line text-lg md:text-xl font-light mb-12" style="color:rgba(247,245,240,0.5)">
+            Most productions still operate on static documents and scattered revisions.
+        </p>
+        <p class="philosophy-line text-3xl md:text-5xl lg:text-6xl font-light tracking-wide mb-12" style="color:var(--paper-washi); line-height:1.3">
+            We introduce <span class="font-serif-jp italic" style="color:var(--vermillion)">structured control.</span>
+        </p>
+        <p class="philosophy-line text-base md:text-lg max-w-xl leading-relaxed font-light" style="color:rgba(247,245,240,0.7)">
+            Cyberronin brings version integrity, audit tracking, and disciplined revision management — forming the operational backbone of modern production teams.
+        </p>
+        
+        <!-- Decorative seal -->
+        <div class="absolute top-8 right-8 md:right-16 w-16 h-16 rounded-full flex items-center justify-center opacity-20" style="border:1px solid var(--gold)">
+            <span class="font-serif-jp text-xs" style="color:var(--gold)">吟</span>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ WORKFLOW ═══════════════════════════════════════════════════════════ -->
+<section id="workflow" style="background:var(--paper-washi); position:relative">
+    <div style="height:160px; display:flex; align-items:center; justify-content:center">
+        <div class="flex items-center gap-6">
+            <div class="w-12 h-px" style="background:linear-gradient(to right, transparent, var(--ink-light)); opacity:0.3"></div>
+            <span class="font-mono-data text-xs tracking-[0.3em] uppercase" style="color:var(--vermillion)">The Workflow</span>
+            <div class="w-12 h-px" style="background:linear-gradient(to left, transparent, var(--ink-light)); opacity:0.3"></div>
+        </div>
+    </div>
+
+    <!-- Card 1 — CREATE -->
+    <div class="protocol-card" style="z-index:1">
+        <div class="max-w-5xl w-full mx-6 md:mx-16 p-8 md:p-16 card-shadow relative overflow-hidden"
+             style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span class="font-serif-jp text-6xl md:text-8xl font-light block mb-6" style="color:rgba(26,26,26,0.08); line-height:1">一</span>
+                    <h3 class="text-2xl md:text-3xl font-light mb-6 tracking-wide" style="color:var(--ink-black)">CREATE</h3>
+                    <p class="text-base leading-relaxed" style="color:var(--ink-grey); line-height:1.9">Build structured call sheets tied to your projects and milestones. Every version is tracked and version-numbered from the moment it's created.</p>
+                </div>
+                <div style="height:clamp(200px,25vw,320px)"><canvas class="workflow-canvas" data-anim="helix" style="width:100%;height:100%"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2 — LOCK -->
+    <div class="protocol-card" style="z-index:2">
+        <div class="max-w-5xl w-full mx-6 md:mx-16 p-8 md:p-16 card-shadow relative overflow-hidden"
+             style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span class="font-serif-jp text-6xl md:text-8xl font-light block mb-6" style="color:rgba(26,26,26,0.08); line-height:1">二</span>
+                    <h3 class="text-2xl md:text-3xl font-light mb-6 tracking-wide" style="color:var(--ink-black)">LOCK</h3>
+                    <p class="text-base leading-relaxed" style="color:var(--ink-grey); line-height:1.9">When a version is ready, lock it. The document becomes immutable — preserved exactly as distributed. No edits. No confusion. Full event history.</p>
+                </div>
+                <div style="height:clamp(200px,25vw,320px)"><canvas class="workflow-canvas" data-anim="scan" style="width:100%;height:100%"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3 — SEND -->
+    <div class="protocol-card" style="z-index:3">
+        <div class="max-w-5xl w-full mx-6 md:mx-16 p-8 md:p-16 card-shadow relative overflow-hidden"
+             style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span class="font-serif-jp text-6xl md:text-8xl font-light block mb-6" style="color:rgba(26,26,26,0.08); line-height:1">三</span>
+                    <h3 class="text-2xl md:text-3xl font-light mb-6 tracking-wide" style="color:var(--ink-black)">SEND</h3>
+                    <p class="text-base leading-relaxed" style="color:var(--ink-grey); line-height:1.9">Mark it sent, export a broadcast-ready PDF, and trace the full event log from creation to distribution. Every action recorded.</p>
+                </div>
+                <div style="height:clamp(200px,25vw,320px)"><canvas class="workflow-canvas" data-anim="wave" style="width:100%;height:100%"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="height:160px"></div>
+</section>
+
+<!-- ═══ EXPANSION ══════════════════════════════════════════════════════════ -->
+<section id="expansion" class="relative py-40 px-6 md:px-16 lg:px-24 overflow-hidden" style="background:var(--ink-black)">
+    <div class="max-w-3xl mx-auto text-center">
+        <span class="expansion-line font-mono-data text-xs tracking-[0.3em] uppercase mb-8 block" style="color:var(--vermillion)">Roadmap</span>
+        <h2 class="expansion-line text-3xl md:text-5xl font-light mb-10 tracking-wide" style="color:var(--paper-washi); line-height:1.3">
+            Built for <span class="font-serif-jp italic" style="color:var(--vermillion)">Expansion.</span>
+        </h2>
+        <p class="expansion-line text-lg font-light mb-4 leading-relaxed" style="color:rgba(247,245,240,0.6)">Cyberronin begins with call sheet control.</p>
+        <p class="expansion-line text-base leading-relaxed max-w-lg mx-auto font-light" style="color:rgba(247,245,240,0.4)">The roadmap expands into AI-supported production coordination — intelligent planning, optimization, and workflow orchestration.</p>
+        <div class="expansion-line mt-16 flex items-center justify-center gap-8 md:gap-12">
+            <div class="text-center">
+                <div class="font-mono-data text-xs uppercase tracking-[0.2em] mb-4" style="color:var(--vermillion)">Today</div>
+                <div class="font-light text-lg tracking-wide" style="color:var(--paper-washi)">Infrastructure</div>
+                <div class="text-xs mt-2 font-mono-data" style="color:rgba(247,245,240,0.35)">Call sheets · Version control<br>Lock integrity · PDF export</div>
+            </div>
+            <div class="text-3xl font-thin" style="color:rgba(247,245,240,0.15)">→</div>
+            <div class="text-center">
+                <div class="font-mono-data text-xs uppercase tracking-[0.2em] mb-4" style="color:var(--vermillion)">Tomorrow</div>
+                <div class="font-light text-lg tracking-wide" style="color:var(--paper-washi)">Intelligence</div>
+                <div class="text-xs mt-2 font-mono-data" style="color:rgba(247,245,240,0.35)">AI-supported coordination<br>Production orchestration</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══ PRICING ════════════════════════════════════════════════════════════ -->
+<section id="pricing" class="relative py-32 px-6 md:px-16 lg:px-24" style="background:var(--paper-washi)">
+    <div class="max-w-6xl mx-auto">
+        <div class="text-center mb-20">
+            <span class="font-mono-data text-xs tracking-[0.3em] uppercase mb-4 block" style="color:var(--vermillion)">Pricing</span>
+            <h2 class="text-3xl md:text-4xl font-light mb-4 tracking-wide" style="color:var(--ink-black)">Simple Pricing</h2>
+            <div class="w-12 h-px mx-auto mt-6" style="background:var(--vermillion); opacity:0.5"></div>
+            <p class="max-w-md mx-auto mt-6 font-mono-data text-sm" style="color:var(--ink-grey)">Start free. Scale when your productions demand it.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+
+            <!-- FREE -->
+            <div class="pricing-card relative p-8 flex flex-col transition-all duration-500 hover:-translate-y-1"
+                 style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+                <div class="mb-8">
+                    <h3 class="text-lg font-normal mb-3 font-mono-data tracking-wide" style="color:var(--ink-black)">FREE</h3>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-light" style="color:var(--ink-black)">€0</span>
+                        <span class="text-xs font-mono-data" style="color:var(--ink-light)">/month</span>
+                    </div>
+                </div>
+                <ul class="space-y-4 mb-8 flex-grow">
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        1 active production
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Unlimited call sheets
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Version control
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Lock integrity
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        PDF export
+                    </li>
+                </ul>
+                <button class="w-full py-3 text-xs tracking-[0.15em] uppercase magnetic-btn transition-all duration-500 relative overflow-hidden group"
+                        style="background:var(--ink-black); color:var(--paper-washi); border-radius:2px"
+                        onmouseover="this.style.background='var(--vermillion)'" 
+                        onmouseout="this.style.background='var(--ink-black)'" 
+                        onclick="window.location.href='/ui/login'">Try for Free</button>
+            </div>
+
+            <!-- STARTER -->
+            <div class="pricing-card relative p-8 flex flex-col transition-all duration-500 hover:-translate-y-1"
+                 style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+                <div class="mb-8">
+                    <h3 class="text-lg font-normal mb-3 font-mono-data tracking-wide" style="color:var(--ink-black)">STARTER</h3>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-light" style="color:var(--ink-black)">€99</span>
+                        <span class="text-xs font-mono-data" style="color:var(--ink-light)">/month</span>
+                    </div>
+                </div>
+                <ul class="space-y-4 mb-8 flex-grow">
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Up to 3 active productions
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Unlimited call sheets
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Full revision tracking
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Priority email support
+                    </li>
+                </ul>
+                <button class="w-full py-3 text-xs tracking-[0.15em] uppercase magnetic-btn transition-all duration-500 relative overflow-hidden group"
+                        style="background:var(--ink-black); color:var(--paper-washi); border-radius:2px"
+                        onmouseover="this.style.background='var(--vermillion)'" 
+                        onmouseout="this.style.background='var(--ink-black)'" 
+                        onclick="window.location.href='/ui/login'">Upgrade to Starter</button>
+            </div>
+
+            <!-- STUDIO (featured) -->
+            <div class="pricing-card relative p-8 flex-col pricing-featured transition-all duration-500 hover:-translate-y-1"
+                 style="background:var(--ink-charcoal); color:var(--paper-washi); border-radius:2px; display:flex">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 text-xs font-mono-data tracking-[0.15em] uppercase whitespace-nowrap" 
+                     style="background:var(--vermillion); color:var(--paper-washi); border-radius:2px">Most Popular</div>
+                <div class="mb-8">
+                    <h3 class="text-lg font-normal mb-3 font-mono-data tracking-wide">STUDIO</h3>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-light">€299</span>
+                        <span class="text-xs font-mono-data" style="color:rgba(247,245,240,0.5)">/month</span>
+                    </div>
+                </div>
+                <ul class="space-y-4 mb-8 flex-grow">
+                    <li class="flex items-center gap-3 text-sm" style="color:rgba(247,245,240,0.8)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Unlimited productions
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:rgba(247,245,240,0.8)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Full version history
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:rgba(247,245,240,0.8)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Priority support
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:rgba(247,245,240,0.8)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Future module priority access
+                    </li>
+                </ul>
+                <button class="w-full py-3 text-xs tracking-[0.15em] uppercase magnetic-btn transition-all duration-500"
+                        style="background:var(--vermillion); color:var(--paper-washi); border-radius:2px"
+                        onmouseover="this.style.background='var(--paper-washi)';this.style.color='var(--ink-black)'" 
+                        onmouseout="this.style.background='var(--vermillion)';this.style.color='var(--paper-washi)'" 
+                        onclick="window.location.href='/ui/login'">Upgrade to Studio</button>
+            </div>
+
+            <!-- ENTERPRISE -->
+            <div class="pricing-card relative p-8 flex flex-col transition-all duration-500 hover:-translate-y-1"
+                 style="background:var(--paper-aged); border:1px solid rgba(26,26,26,0.06); border-radius:2px">
+                <div class="mb-8">
+                    <h3 class="text-lg font-normal mb-3 font-mono-data tracking-wide" style="color:var(--ink-black)">ENTERPRISE</h3>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-light" style="color:var(--ink-black)">Custom</span>
+                    </div>
+                </div>
+                <ul class="space-y-4 mb-8 flex-grow">
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Dedicated deployment
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        SLA
+                    </li>
+                    <li class="flex items-center gap-3 text-sm" style="color:var(--ink-grey)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--vermillion)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+                        Custom configuration
+                    </li>
+                </ul>
+                <button class="w-full py-3 text-xs tracking-[0.15em] uppercase magnetic-btn transition-all duration-500 relative overflow-hidden group"
+                        style="background:var(--ink-black); color:var(--paper-washi); border-radius:2px"
+                        onmouseover="this.style.background='var(--vermillion)'" 
+                        onmouseout="this.style.background='var(--ink-black)'" 
+                        onclick="window.location.href='/ui/login'">Talk to Us</button>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ═══ FOOTER ════════════════════════════════════════════════════════════ -->
+<footer class="relative pt-20 pb-8 px-6 md:px-16 lg:px-24" style="background:var(--ink-black)">
+    <div class="max-w-6xl mx-auto">
+        <div class="grid md:grid-cols-4 gap-12 mb-16">
+            <div class="col-span-2">
+                <h3 class="text-xl font-light mb-4 tracking-wide" style="color:var(--paper-washi)">Cyberronin</h3>
+                <p class="max-w-sm mb-6 text-sm leading-relaxed" style="color:rgba(247,245,240,0.5)">Professional call sheet infrastructure for film and broadcast. The foundation of modern production coordination.</p>
+                <div class="flex items-center gap-2 font-mono-data text-xs" style="color:var(--vermillion)">
+                    <div class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--vermillion)"></div>
+                    <span>Operational</span>
+                </div>
+            </div>
+            <div>
+                <h4 class="font-mono-data text-xs tracking-[0.2em] uppercase mb-4" style="color:rgba(247,245,240,0.35)">Navigate</h4>
+                <ul class="space-y-3">
+                    <li><a href="#features"   class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Features</a></li>
+                    <li><a href="#philosophy" class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Philosophy</a></li>
+                    <li><a href="#workflow"   class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Workflow</a></li>
+                    <li><a href="#pricing"    class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Pricing</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-mono-data text-xs tracking-[0.2em] uppercase mb-4" style="color:rgba(247,245,240,0.35)">Legal</h4>
+                <ul class="space-y-3">
+                    <li><a href="#" class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Privacy Policy</a></li>
+                    <li><a href="#" class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Terms of Service</a></li>
+                    <li><a href="#" class="text-sm transition-colors duration-500 hover:text-[#c41e3a]" style="color:rgba(247,245,240,0.6)">Cookie Policy</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="pt-8 flex flex-col md:flex-row justify-between items-center gap-4" style="border-top:1px solid rgba(247,245,240,0.08)">
+            <p class="text-xs font-mono-data" style="color:rgba(247,245,240,0.3)">© 2026 Cyberronin. All rights reserved.</p>
+            <p class="text-xs font-mono-data" style="color:rgba(247,245,240,0.3)">Call sheet infrastructure for modern production teams.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  VANILLA JS                                                            -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+    'use strict';
+
+    /* ── GSAP setup ──────────────────────────────────────────────────────── */
+    var hasGSAP = typeof gsap !== 'undefined';
+    if (hasGSAP && typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+    }
+
+    /* ── NAVBAR ──────────────────────────────────────────────────────────── */
+    var navbar   = document.getElementById('navbar');
+    var navBrand = document.getElementById('nav-brand');
+    var navLinks = document.getElementById('nav-links');
+    var navCta   = document.getElementById('nav-cta');
+
+    window.addEventListener('scroll', function () {
+        var scrolled = window.scrollY > window.innerHeight * 0.8;
+        if (scrolled) {
+            navbar.classList.add('scrolled');
+            navBrand.style.color = 'var(--ink-black)';
+            navLinks.style.color = 'var(--ink-grey)';
+            navCta.style.color = 'var(--ink-black)';
+            navCta.style.borderColor = 'rgba(26,26,26,0.2)';
+        } else {
+            navbar.classList.remove('scrolled');
+            navBrand.style.color = 'var(--paper-washi)';
+            navLinks.style.color = 'rgba(247,245,240,0.7)';
+            navCta.style.color = 'var(--paper-washi)';
+            navCta.style.borderColor = 'rgba(247,245,240,0.3)';
+        }
+    }, { passive: true });
+
+    /* ── HERO ANIMATION ──────────────────────────────────────────────────── */
+    if (hasGSAP) {
+        var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.to('#hero-eyebrow', { y: 0, opacity: 0.5, duration: 0.8, delay: 0.1 })
+          .to('.hero-line-1', { y: 0, opacity: 1, duration: 1.2 }, '-=0.4')
+          .to('.hero-line-2', { y: 0, opacity: 1, duration: 1.4 }, '-=0.8')
+          .to('.hero-sub',    { y: 0, opacity: 1, duration: 1.0 }, '-=0.8')
+          .to('.hero-cta',    { y: 0, opacity: 1, duration: 0.8 }, '-=0.6');
+    } else {
+        ['#hero-eyebrow','.hero-line-1','.hero-line-2','.hero-sub','.hero-cta'].forEach(function(s){
+            var el = document.querySelector(s);
+            if (el) { el.style.opacity='1'; el.style.transform='none'; }
+        });
+    }
+
+    /* ── SHUFFLER CARD ───────────────────────────────────────────────────── */
+    var shufflerTrack  = document.getElementById('shuffler-track');
+    var shufflerItems  = shufflerTrack ? shufflerTrack.querySelectorAll('.shuffler-item') : [];
+    var shufflerIndex  = 0;
+
+    if (shufflerTrack) {
+        setInterval(function () {
+            shufflerIndex = (shufflerIndex + 1) % 3;
+            shufflerTrack.style.transform = 'translateY(-' + (shufflerIndex * 56) + 'px)';
+            shufflerItems.forEach(function (span, i) {
+                span.style.color = i === shufflerIndex ? 'var(--vermillion)' : 'rgba(26,26,26,0.2)';
+            });
+        }, 3000);
+    }
+
+    /* ── TYPEWRITER CARD ─────────────────────────────────────────────────── */
+    var typeEl = document.getElementById('typewriter-text');
+    if (typeEl) {
+        var twMessages = [
+            'CS_V1: DRAFT_CREATED...',
+            'CS_V1: LOCKED...',
+            'PDF: DOWNLOADED...',
+            'CS_V2: NEW_REVISION...',
+            'CS_V2: MARKED_SENT...'
+        ];
+        var twMsgIdx = 0, twCharIdx = 0;
+
+        function typeStep() {
+            var msg = twMessages[twMsgIdx];
+            if (twCharIdx < msg.length) {
+                typeEl.textContent += msg[twCharIdx];
+                twCharIdx++;
+                setTimeout(typeStep, 60);
+            } else {
+                setTimeout(function () {
+                    typeEl.textContent = '';
+                    twCharIdx = 0;
+                    twMsgIdx  = (twMsgIdx + 1) % twMessages.length;
+                    typeStep();
+                }, 2000);
+            }
+        }
+        typeStep();
+    }
+
+    /* ── SCHEDULER CARD ──────────────────────────────────────────────────── */
+    var dayCells   = document.querySelectorAll('.day-cell');
+    var schedCursor = document.getElementById('sched-cursor');
+    var schedLabel  = document.getElementById('sched-label');
+    var gridWrapper = document.getElementById('day-grid-wrapper');
+
+    function setCursorPos(cellIdx) {
+        if (!schedCursor || !gridWrapper || dayCells.length === 0) return;
+        var cell = dayCells[cellIdx];
+        if (!cell) return;
+        var cellLeft = cell.offsetLeft + cell.offsetWidth  / 2;
+        var cellTop  = cell.offsetTop  + cell.offsetHeight / 2;
+        schedCursor.style.left = cellLeft + 'px';
+        schedCursor.style.top  = cellTop  + 'px';
+    }
+
+    function runSchedSequence() {
+        if (!schedCursor) return;
+        setTimeout(function () {
+            schedCursor.style.opacity = '1';
+            setCursorPos(3);
+        }, 300);
+        setTimeout(function () {
+            dayCells.forEach(function (c, i) { c.classList.toggle('active', i === 3); });
+        }, 1100);
+        setTimeout(function () {
+            setCursorPos(6);
+            schedLabel.style.opacity = '1';
+        }, 1900);
+        setTimeout(function () {
+            schedCursor.style.opacity = '0';
+            schedLabel.style.opacity  = '0';
+            dayCells.forEach(function (c) { c.classList.remove('active'); });
+        }, 3200);
+    }
+
+    if (schedCursor) {
+        runSchedSequence();
+        setInterval(runSchedSequence, 4200);
+    }
+
+    /* ── PHILOSOPHY SCROLL ANIMATION ─────────────────────────────────────── */
+    if (hasGSAP && typeof ScrollTrigger !== 'undefined') {
+        document.querySelectorAll('.philosophy-line').forEach(function (el, i) {
+            gsap.from(el, {
+                scrollTrigger: { trigger: '#philosophy', start: 'top 65%' },
+                y: 40, opacity: 0, duration: 1.2, delay: i * 0.2, ease: 'power3.out'
+            });
+        });
+    }
+
+    /* ── WORKFLOW CANVAS ANIMATIONS ─────────────────────────────────────── */
+    document.querySelectorAll('.workflow-canvas').forEach(function (canvas) {
+        var ctx  = canvas.getContext('2d');
+        var anim = canvas.getAttribute('data-anim');
+        var time = 0;
+        var raf;
+
+        function resize() {
+            canvas.width  = canvas.offsetWidth  * window.devicePixelRatio;
+            canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+
+        function draw() {
+            var w = canvas.offsetWidth;
+            var h = canvas.offsetHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            if (anim === 'helix') {
+                for (var i = 0; i < 3; i++) {
+                    var radius = 35 + i * 22;
+                    ctx.strokeStyle = 'rgba(196,30,58,0.25)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(w / 2, h / 2, radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    var angle = time * 0.0008 + (i * Math.PI / 3);
+                    var x = w / 2 + Math.cos(angle) * radius;
+                    var y = h / 2 + Math.sin(angle) * radius;
+                    ctx.fillStyle = '#c41e3a';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+            } else if (anim === 'scan') {
+                ctx.fillStyle = 'rgba(196,30,58,0.08)';
+                for (var sx = 20; sx < w; sx += 25) {
+                    for (var sy = 20; sy < h; sy += 25) {
+                        ctx.fillRect(sx - 1, sy - 1, 1.5, 1.5);
+                    }
+                }
+                var scanX = 20 + (time * 0.08) % (w - 40);
+                ctx.strokeStyle = '#c41e3a';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(scanX, 0);
+                ctx.lineTo(scanX, h);
+                ctx.stroke();
+                var grad = ctx.createLinearGradient(scanX - 15, 0, scanX + 15, 0);
+                grad.addColorStop(0,   'rgba(196,30,58,0)');
+                grad.addColorStop(0.5, 'rgba(196,30,58,0.2)');
+                grad.addColorStop(1,   'rgba(196,30,58,0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(scanX - 15, 0, 30, h);
+
+            } else if (anim === 'wave') {
+                ctx.strokeStyle = '#c41e3a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (var wx = 0; wx < w; wx++) {
+                    var wy = h / 2 + Math.sin((wx + time) * 0.018) * 25 * Math.sin(time * 0.0008);
+                    wx === 0 ? ctx.moveTo(wx, wy) : ctx.lineTo(wx, wy);
+                }
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(196,30,58,0.2)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (var wx2 = 0; wx2 < w; wx2++) {
+                    var wy2 = h / 2 + Math.cos((wx2 + time) * 0.012) * 15;
+                    wx2 === 0 ? ctx.moveTo(wx2, wy2) : ctx.lineTo(wx2, wy2);
+                }
+                ctx.stroke();
+            }
+
+            time += 16;
+            raf = requestAnimationFrame(draw);
+        }
+        draw();
+    });
+
+    /* ── WORKFLOW STICKY SCALE/BLUR EFFECT ───────────────────────────────── */
+    var wfCards = Array.prototype.slice.call(document.querySelectorAll('.protocol-card'));
+
+    window.addEventListener('scroll', function () {
+        wfCards.forEach(function (card, i) {
+            if (i === wfCards.length - 1) return;
+            var next = wfCards[i + 1];
+            if (!next) return;
+            var nextTop = next.getBoundingClientRect().top;
+            var progress = Math.max(0, Math.min(1, (window.innerHeight - nextTop) / window.innerHeight));
+            if (progress > 0) {
+                card.style.transform = 'scale(' + (1 - progress * 0.05) + ')';
+                card.style.filter    = 'blur(' + (progress * 15) + 'px)';
+                card.style.opacity   = String(1 - progress * 0.4);
+            } else {
+                card.style.transform = '';
+                card.style.filter    = '';
+                card.style.opacity   = '';
+            }
+        });
+    }, { passive: true });
+
+    /* ── EXPANSION ANIMATION ─────────────────────────────────────────────── */
+    if (hasGSAP && typeof ScrollTrigger !== 'undefined') {
+        document.querySelectorAll('.expansion-line').forEach(function (el, i) {
+            gsap.from(el, {
+                scrollTrigger: { trigger: '#expansion', start: 'top 65%' },
+                y: 40, opacity: 0, duration: 1.2, delay: i * 0.25, ease: 'power3.out'
+            });
+        });
+    }
+
+    /* ── PRICING ANIMATION ───────────────────────────────────────────────── */
+    if (hasGSAP && typeof ScrollTrigger !== 'undefined') {
+        document.querySelectorAll('.pricing-card').forEach(function (card, i) {
+            gsap.from(card, {
+                scrollTrigger: { trigger: '#pricing', start: 'top 70%' },
+                y: 50, opacity: 0, duration: 1, delay: i * 0.15, ease: 'power3.out'
+            });
+        });
+    }
+
+    /* ── FEATURES CARDS SCROLL-IN ────────────────────────────────────────── */
+    if (hasGSAP && typeof ScrollTrigger !== 'undefined') {
+        ['#shuffler-card','#typewriter-card','#scheduler-card'].forEach(function (sel, i) {
+            gsap.from(sel, {
+                scrollTrigger: { trigger: sel, start: 'top 82%' },
+                y: 40, opacity: 0, duration: 1, delay: i * 0.15, ease: 'power3.out'
+            });
+        });
+    }
+
+}());
+</script>
+</body>
+</html>

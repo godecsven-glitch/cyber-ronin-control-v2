@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Email — Cyberronin</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .verification-status {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .status-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .status-icon.success {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+    }
+    .status-icon.error {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+    .status-icon.loading {
+      background: rgba(37, 99, 235, 0.1);
+      color: var(--primary);
+    }
+    .status-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+    .status-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .status-message {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+    .resend-section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .countdown {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body class="login-page">
+
+<div class="login-wrap">
+  <!-- Logo + brand -->
+  <div class="login-header">
+    <div class="login-logo-mark">
+      <svg width="28" height="28" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect width="22" height="22" rx="5" fill="var(--primary)"/>
+        <path d="M6 16 L11 6 L16 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 13h6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="login-brand-name">Cyberronin</div>
+  </div>
+
+  <!-- Card -->
+  <div class="login-card">
+    <div class="verification-status" id="verification-status">
+      <!-- Loading State -->
+      <div id="loading-state">
+        <div class="status-icon loading">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Verifying your email...</h1>
+        <p class="status-message">Please wait while we verify your email address.</p>
+      </div>
+
+      <!-- Success State -->
+      <div id="success-state" style="display: none;">
+        <div class="status-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Email Verified!</h1>
+        <p class="status-message">Your email has been successfully verified. You now have full access to all features.</p>
+        <a href="/ui/dashboard" class="btn btn-primary btn-block">Go to Dashboard</a>
+      </div>
+
+      <!-- Error State -->
+      <div id="error-state" style="display: none;">
+        <div class="status-icon error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Verification Failed</h1>
+        <p class="status-message" id="error-message">The verification link is invalid or has expired.</p>
+        
+        <div class="resend-section">
+          <p style="color: var(--text-muted); margin-bottom: 16px;">Need a new verification link?</p>
+          <div class="form-group">
+            <input 
+              type="email" 
+              id="resend-email" 
+              class="form-input" 
+              placeholder="Enter your email"
+              required
+            >
+          </div>
+          <button id="resend-btn" class="btn btn-primary btn-block">Resend Verification Email</button>
+          <div class="countdown" id="countdown" style="display: none;"></div>
+          <div id="resend-message" style="margin-top: 12px; font-size: 14px;"></div>
+        </div>
+      </div>
+
+      <!-- Already Verified State -->
+      <div id="already-verified-state" style="display: none;">
+        <div class="status-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 class="status-title">Already Verified</h1>
+        <p class="status-message">Your email is already verified. You're all set!</p>
+        <a href="/ui/dashboard" class="btn btn-primary btn-block">Go to Dashboard</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-footer">© 2026 Cyberronin. All rights reserved.</div>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script>
+  // Get token from URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token');
+  
+  const loadingState = document.getElementById('loading-state');
+  const successState = document.getElementById('success-state');
+  const errorState = document.getElementById('error-state');
+  const alreadyVerifiedState = document.getElementById('already-verified-state');
+  const errorMessage = document.getElementById('error-message');
+
+  async function verifyEmail() {
+    if (!token) {
+      showError('No verification token provided. Please check your email link.');
+      return;
+    }
+
+    try {
+      const response = await fetch('/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        showSuccess();
+      } else {
+        showError(data.detail || 'Verification failed. The link may have expired.');
+      }
+    } catch (err) {
+      showError('Network error. Please try again later.');
+    }
+  }
+
+  function showSuccess() {
+    loadingState.style.display = 'none';
+    successState.style.display = 'block';
+    errorState.style.display = 'none';
+    alreadyVerifiedState.style.display = 'none';
+  }
+
+  function showError(message) {
+    loadingState.style.display = 'none';
+    successState.style.display = 'none';
+    errorState.style.display = 'block';
+    alreadyVerifiedState.style.display = 'none';
+    errorMessage.textContent = message;
+  }
+
+  function showAlreadyVerified() {
+    loadingState.style.display = 'none';
+    successState.style.display = 'none';
+    errorState.style.display = 'none';
+    alreadyVerifiedState.style.display = 'block';
+  }
+
+  // Check if already verified
+  async function checkVerificationStatus() {
+    const auth = CRC.getAuth();
+    if (auth && auth.access_token) {
+      try {
+        const response = await fetch('/auth/verification-status', {
+          headers: { 'Authorization': 'Bearer ' + auth.access_token }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.email_verified) {
+            showAlreadyVerified();
+            return true;
+          }
+        }
+      } catch (e) {
+        // Continue with token verification
+      }
+    }
+    return false;
+  }
+
+  // Resend verification email
+  let resendCooldown = 0;
+  const resendBtn = document.getElementById('resend-btn');
+  const resendEmail = document.getElementById('resend-email');
+  const countdownEl = document.getElementById('countdown');
+  const resendMessage = document.getElementById('resend-message');
+
+  resendBtn.addEventListener('click', async function() {
+    const email = resendEmail.value.trim();
+    
+    if (!email) {
+      resendMessage.innerHTML = '<span style="color: var(--danger);">Please enter your email address.</span>';
+      return;
+    }
+
+    if (resendCooldown > 0) return;
+
+    resendBtn.disabled = true;
+    resendMessage.innerHTML = '<span style="color: var(--text-muted);">Sending...</span>';
+
+    try {
+      const response = await fetch('/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        resendMessage.innerHTML = '<span style="color: var(--success);">Verification email sent! Check your inbox.</span>';
+        startCooldown();
+      } else {
+        resendMessage.innerHTML = `<span style="color: var(--danger);">${data.detail || 'Failed to send. Please try again.'}</span>`;
+        resendBtn.disabled = false;
+      }
+    } catch (err) {
+      resendMessage.innerHTML = '<span style="color: var(--danger);">Network error. Please try again.</span>';
+      resendBtn.disabled = false;
+    }
+  });
+
+  function startCooldown() {
+    resendCooldown = 60;
+    countdownEl.style.display = 'block';
+    
+    const interval = setInterval(() => {
+      resendCooldown--;
+      countdownEl.textContent = `You can request another email in ${resendCooldown} seconds`;
+      
+      if (resendCooldown <= 0) {
+        clearInterval(interval);
+        resendBtn.disabled = false;
+        countdownEl.style.display = 'none';
+        resendMessage.innerHTML = '';
+      }
+    }, 1000);
+  }
+
+  // Start verification on page load
+  (async function() {
+    const isVerified = await checkVerificationStatus();
+    if (!isVerified) {
+      verifyEmail();
+    }
+  })();
+</script>
+
+</body>
+</html>

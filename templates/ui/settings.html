@@ -1,0 +1,149 @@
+{% extends "ui/base.html" %}
+{% block title %}Settings — Cyber Ronin Control{% endblock %}
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ─────────────────────────────────────────────────── -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <span class="breadcrumb-item">Cyberronin</span>
+  <span class="breadcrumb-sep">›</span>
+  <span class="breadcrumb-item breadcrumb-current">Settings</span>
+</nav>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────── -->
+<div class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Organisation and account configuration.</p>
+  </div>
+</div>
+
+<!-- ── Settings cards grid ────────────────────────────────────────── -->
+<div class="settings-grid">
+
+  <!-- Account card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px; margin-right:6px;" aria-hidden="true">
+          <circle cx="8" cy="5.5" r="2.5"/>
+          <path d="M2.5 13.5c0-3.038 2.462-5.5 5.5-5.5s5.5 2.462 5.5 5.5"/>
+        </svg>
+        Account
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="settings-field-list" id="account-body">
+        <div class="empty-state-text">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session / Cache card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px; margin-right:6px;" aria-hidden="true">
+          <path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/>
+          <circle cx="8" cy="8" r="3"/>
+        </svg>
+        Session
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="settings-field-list">
+        <div class="settings-field">
+          <div class="settings-field-label">SHOGUN Package Cache</div>
+          <div class="settings-field-row">
+            <span id="cache-count" class="settings-field-value">—</span>
+            <button class="btn btn-secondary btn-sm" onclick="clearProductionCache()">Clear Cache</button>
+          </div>
+        </div>
+        <div class="settings-field">
+          <div class="settings-field-label">Authentication</div>
+          <div class="settings-field-row">
+            <span class="settings-field-value">Active session</span>
+            <button class="btn btn-secondary btn-sm" onclick="CRC.logout()">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform info card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:-2px; margin-right:6px;" aria-hidden="true">
+          <rect x="1.5" y="3" width="13" height="10" rx="1.5"/>
+          <path d="M5.5 13.5h5M8 11v2.5"/>
+        </svg>
+        Platform
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="settings-field-list">
+        <div class="settings-field">
+          <div class="settings-field-label">Version</div>
+          <div class="settings-field-value">Cyberronin Control v1.0</div>
+        </div>
+        <div class="settings-field">
+          <div class="settings-field-label">API Base</div>
+          <div class="settings-field-value" style="font-family:monospace; font-size:12px;">/api/v1</div>
+        </div>
+        <div class="settings-field">
+          <div class="settings-field-label">Documentation</div>
+          <div class="settings-field-value">
+            <a href="/docs" target="_blank" rel="noopener" style="color:var(--primary);">API Docs →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  const accountEl = document.getElementById('account-body');
+  accountEl.innerHTML = `
+    <div class="settings-field">
+      <div class="settings-field-label">Email</div>
+      <div class="settings-field-value">${CRC.escHtml(auth.email || '—')}</div>
+    </div>
+    <div class="settings-field">
+      <div class="settings-field-label">Role</div>
+      <div class="settings-field-value"><span class="badge badge-gray">${CRC.escHtml(auth.role || '—')}</span></div>
+    </div>
+    <div class="settings-field">
+      <div class="settings-field-label">Tier</div>
+      <div class="settings-field-value"><span class="badge badge-blue">${CRC.escHtml(auth.tier || '—')}</span></div>
+    </div>
+    <div class="settings-field">
+      <div class="settings-field-label">Organisation ID</div>
+      <div class="settings-field-value" style="font-family:monospace; font-size:12px; color:var(--text-secondary);">${CRC.escHtml(auth.org_id || '—')}</div>
+    </div>
+  `;
+
+  const productions = CRC.getProductions ? CRC.getProductions() : [];
+  document.getElementById('cache-count').textContent =
+    `${productions.length} package${productions.length !== 1 ? 's' : ''} cached`;
+
+  window.clearProductionCache = function() {
+    if (!confirm('Clear all cached production packages from this session?')) return;
+    const keys = Object.keys(localStorage).filter(function(k) {
+      return k.startsWith('cr_pkg_') || k === 'cr_productions';
+    });
+    keys.forEach(function(k) { localStorage.removeItem(k); });
+    document.getElementById('cache-count').textContent = '0 packages cached';
+  };
+})();
+</script>
+{% endblock %}

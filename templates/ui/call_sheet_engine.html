@@ -1,0 +1,484 @@
+{% extends "ui/base.html" %}
+{% block title %}Call Sheet — Cyber Ronin Control{% endblock %}
+{% block nav_projects %}active{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1 class="page-title" id="cs-title">Loading…</h1>
+      <p class="page-subtitle" id="cs-meta"></p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a id="back-link" href="/ui/projects" class="btn btn-secondary">← Project</a>
+      <span id="status-badge" class="badge badge-gray" style="font-size:13px; padding:5px 10px;"></span>
+    </div>
+  </div>
+</div>
+
+<div id="page-error" style="display:none; color:var(--red); margin-bottom:12px; font-size:13px;"></div>
+
+<!-- Actions bar -->
+<div class="section" style="padding:10px 16px;">
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <button id="lock-btn"  class="btn btn-primary"   onclick="doLock()"      style="display:none;">Lock Version</button>
+    <button id="dup-btn"   class="btn btn-secondary" onclick="doDuplicate()" style="display:none;">New Revision</button>
+    <button id="sent-btn"  class="btn btn-secondary" onclick="doMarkSent()"  style="display:none;">Mark as Sent</button>
+    <a      id="pdf-btn"   class="btn btn-secondary" target="_blank"         style="display:none;">Download PDF</a>
+    <div id="action-hint" style="font-size:12px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-left:4px;"></div>
+  </div>
+</div>
+
+<!-- ── CALL SHEET DOCUMENT ───────────────────────────────────── -->
+<div id="cs-document" style="display:none;">
+
+  <!-- Document Header -->
+  <div class="cs-doc-header">
+    <div class="cs-doc-production">
+      <div class="cs-doc-title" id="doc-production-name">—</div>
+      <div class="cs-doc-subtitle">CALL SHEET</div>
+    </div>
+    <div class="cs-doc-meta-grid">
+      <div class="cs-doc-meta-item">
+        <div class="cs-doc-meta-label">SHOOT DATE</div>
+        <div class="cs-doc-meta-value" id="doc-shoot-date">—</div>
+      </div>
+      <div class="cs-doc-meta-item">
+        <div class="cs-doc-meta-label">VERSION</div>
+        <div class="cs-doc-meta-value" id="doc-version">—</div>
+      </div>
+      <div class="cs-doc-meta-item">
+        <div class="cs-doc-meta-label">GENERAL CALL</div>
+        <div class="cs-doc-meta-value" id="doc-call-time">—</div>
+      </div>
+      <div class="cs-doc-meta-item">
+        <div class="cs-doc-meta-label">STATUS</div>
+        <div id="doc-status-cell">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="section cs-doc-section">
+    <div class="section-header">
+      <span class="section-title">Location</span>
+      <span id="doc-location-status" style="font-size:12px; font-family:'Space Mono',monospace; color:var(--text-muted);"></span>
+    </div>
+    <div id="doc-location-body" class="cs-doc-body">
+      <div class="cs-doc-empty-row">
+        <span style="color:var(--text-muted);">No location set</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes / HTML Content (if set) -->
+  <div class="section cs-doc-section" id="doc-notes-section" style="display:none;">
+    <div class="section-header"><span class="section-title">Production Notes</span></div>
+    <div id="doc-notes-body" class="cs-doc-body" style="padding:16px; font-size:14px; line-height:1.6; white-space:pre-wrap;"></div>
+  </div>
+
+  <!-- Crew -->
+  <div class="section cs-doc-section">
+    <div class="section-header">
+      <span class="section-title">Crew Call Times</span>
+      <span id="doc-crew-count" class="badge badge-gray">0</span>
+    </div>
+    <div id="doc-crew-body">
+      <div class="cs-doc-empty-row">
+        <span style="color:var(--text-muted);">No crew added yet</span>
+        <span style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-left:8px;">— use the API to populate crew via POST /call-sheets/{id}/crew</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equipment -->
+  <div class="section cs-doc-section">
+    <div class="section-header">
+      <span class="section-title">Equipment</span>
+      <span id="doc-equip-count" class="badge badge-gray">0</span>
+    </div>
+    <div id="doc-equip-body">
+      <div class="cs-doc-empty-row">
+        <span style="color:var(--text-muted);">No equipment listed</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risks -->
+  <div class="section cs-doc-section" id="doc-risks-section" style="display:none;">
+    <div class="section-header">
+      <span class="section-title">Risks &amp; Flags</span>
+      <span id="doc-risks-count" class="badge badge-red">0</span>
+    </div>
+    <div id="doc-risks-body"></div>
+  </div>
+
+  <!-- Budget -->
+  <div class="section cs-doc-section" id="doc-budget-section" style="display:none;">
+    <div class="section-header"><span class="section-title">Budget</span></div>
+    <div id="doc-budget-body" class="cs-doc-body" style="padding:16px;"></div>
+  </div>
+
+  <!-- Document footer -->
+  <div class="cs-doc-footer">
+    <div id="doc-footer-generated">—</div>
+    <div id="doc-footer-locked" style="color:var(--text-muted);"></div>
+  </div>
+
+</div>
+<!-- ── END DOCUMENT ──────────────────────────────────────────── -->
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* ── Call Sheet Document Styles ─────────────────────────────── */
+.cs-doc-header {
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: var(--radius-sm);
+  padding: 24px 28px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+.cs-doc-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.cs-doc-subtitle {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  opacity: 0.5;
+  text-transform: uppercase;
+}
+.cs-doc-meta-grid {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.cs-doc-meta-item {
+  text-align: right;
+}
+.cs-doc-meta-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  opacity: 0.45;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.cs-doc-meta-value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.cs-doc-section {
+  margin-bottom: 12px;
+}
+.cs-doc-body {
+  padding: 0;
+}
+.cs-doc-empty-row {
+  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.cs-crew-dept {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 6px 16px 4px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
+}
+.cs-crew-dept:first-child {
+  border-top: none;
+}
+.cs-doc-footer {
+  text-align: center;
+  padding: 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+</style>
+
+<script>
+const CS_ID = {{ call_sheet_id | tojson }};
+
+(async function () {
+  const auth = CRC.requireAuth();
+  if (!auth) return;
+
+  async function load() {
+    try {
+      const cs = await CRC.getCallSheetEngine(CS_ID);
+      if (!cs) return;
+
+      // ── Page title + meta ───────────────────────────────────────
+      document.getElementById('cs-title').textContent =
+        `${CRC.escHtml(cs.production_id)} — v${cs.version}`;
+      document.getElementById('cs-meta').textContent =
+        `Shoot: ${cs.shoot_date || cs.shooting_day_id}  ·  Generated: ${CRC.formatDate(cs.generated_at)}`;
+
+      // Back link
+      if (cs.project_id) {
+        document.getElementById('back-link').href =
+          `/ui/projects/${CRC.escHtml(cs.project_id)}`;
+      }
+
+      // Status badge (header)
+      const badge = document.getElementById('status-badge');
+      badge.textContent = (cs.cs_status || 'draft').toUpperCase();
+      badge.className = 'badge ' + CRC.csStatusBadge(cs.cs_status);
+
+      // ── Action buttons ──────────────────────────────────────────
+      const status = cs.cs_status || 'draft';
+      const hint   = document.getElementById('action-hint');
+
+      if (status === 'draft') {
+        document.getElementById('lock-btn').style.display = '';
+        hint.textContent = 'Draft — lock to prevent edits';
+      }
+      if (cs.project_id) {
+        document.getElementById('dup-btn').style.display = '';
+      }
+      if (status === 'locked') {
+        document.getElementById('sent-btn').style.display = '';
+        hint.textContent = 'Locked — mark as sent when distributed to crew';
+      }
+      if (status === 'sent') {
+        hint.textContent = 'Sent — distributed to crew';
+      }
+
+      const pdfBtn = document.getElementById('pdf-btn');
+      pdfBtn.style.display = '';
+      pdfBtn.href = `/call-sheets/${CRC.escHtml(CS_ID)}/pdf`;
+
+      // ── Reveal document ─────────────────────────────────────────
+      document.getElementById('cs-document').style.display = '';
+
+      // ── Document header ─────────────────────────────────────────
+      document.getElementById('doc-production-name').textContent = cs.production_id;
+      document.getElementById('doc-version').textContent = `v${cs.version}`;
+
+      const shootDate = cs.shoot_date || cs.shooting_day_id;
+      document.getElementById('doc-shoot-date').textContent =
+        shootDate ? new Date(shootDate).toLocaleDateString('en-GB', {
+          weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+        }) : '—';
+
+      // General call time from html_content header if available, else dash
+      document.getElementById('doc-call-time').textContent = '—';
+
+      const statusCell = document.getElementById('doc-status-cell');
+      statusCell.innerHTML = `<span class="badge ${CRC.csStatusBadge(cs.cs_status)}" style="font-size:11px;">${(cs.cs_status||'draft').toUpperCase()}</span>`;
+
+      // ── Location ────────────────────────────────────────────────
+      if (cs.location) {
+        const loc = cs.location;
+        const permitCls  = loc.permit_status === 'approved' ? 'badge-green' : loc.permit_status === 'denied' ? 'badge-red' : 'badge-yellow';
+        const insureCls  = loc.insurance_verified ? 'badge-green' : 'badge-yellow';
+        const complieCls = loc.compliance_status === 'compliant' ? 'badge-green' : loc.compliance_status === 'non_compliant' ? 'badge-red' : 'badge-yellow';
+
+        document.getElementById('doc-location-body').innerHTML = `
+          <div style="padding:14px 16px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+            <div>
+              <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-bottom:2px;">LOCATION</div>
+              <div style="font-weight:600; font-size:15px;">${CRC.escHtml(loc.name)}</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <div>
+                <div style="font-size:10px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-bottom:3px;">PERMIT</div>
+                <span class="badge ${permitCls}">${loc.permit_status.toUpperCase()}</span>
+              </div>
+              <div>
+                <div style="font-size:10px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-bottom:3px;">INSURANCE</div>
+                <span class="badge ${insureCls}">${loc.insurance_verified ? 'VERIFIED' : 'PENDING'}</span>
+              </div>
+              <div>
+                <div style="font-size:10px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-bottom:3px;">COMPLIANCE</div>
+                <span class="badge ${complieCls}">${loc.compliance_status.replace('_',' ').toUpperCase()}</span>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // ── Notes / html_content ────────────────────────────────────
+      if (cs.html_content) {
+        const notesSection = document.getElementById('doc-notes-section');
+        notesSection.style.display = '';
+        document.getElementById('doc-notes-body').textContent = cs.html_content;
+      }
+
+      // ── Crew ────────────────────────────────────────────────────
+      const crew = cs.crew || [];
+      document.getElementById('doc-crew-count').textContent = crew.length;
+      document.getElementById('doc-crew-count').className =
+        `badge ${crew.length > 0 ? 'badge-green' : 'badge-gray'}`;
+
+      if (crew.length > 0) {
+        // Group by department
+        const byDept = {};
+        crew.forEach(c => {
+          const dept = c.department || 'General';
+          if (!byDept[dept]) byDept[dept] = [];
+          byDept[dept].push(c);
+        });
+
+        let html = '<div class="table-wrap" style="margin:0;">';
+        html += '<table><thead><tr><th>Name</th><th>Role</th><th>Dept</th><th>Head</th><th>Contract</th></tr></thead><tbody>';
+        Object.keys(byDept).sort().forEach(dept => {
+          byDept[dept].forEach(c => {
+            const headBadge = c.is_department_head
+              ? '<span class="badge badge-blue" style="font-size:10px;">DEPT HEAD</span>'
+              : '<span style="color:var(--text-muted);">—</span>';
+            const contractBadge = c.contract_signed
+              ? '<span class="badge badge-green" style="font-size:10px;">SIGNED</span>'
+              : '<span class="badge badge-yellow" style="font-size:10px;">PENDING</span>';
+            html += `<tr>
+              <td style="font-weight:500;">${CRC.escHtml(c.name)}</td>
+              <td>${CRC.escHtml(c.role)}</td>
+              <td style="font-family:'Space Mono',monospace; font-size:11px; color:var(--text-muted);">${CRC.escHtml(c.department)}</td>
+              <td>${headBadge}</td>
+              <td>${contractBadge}</td>
+            </tr>`;
+          });
+        });
+        html += '</tbody></table></div>';
+        document.getElementById('doc-crew-body').innerHTML = html;
+      }
+
+      // ── Equipment ───────────────────────────────────────────────
+      const equip = cs.equipment || [];
+      document.getElementById('doc-equip-count').textContent = equip.length;
+      document.getElementById('doc-equip-count').className =
+        `badge ${equip.length > 0 ? 'badge-green' : 'badge-gray'}`;
+
+      if (equip.length > 0) {
+        const rows = equip.map(e => {
+          const assignedBadge = e.assigned
+            ? '<span class="badge badge-green" style="font-size:10px;">ASSIGNED</span>'
+            : '<span class="badge badge-gray" style="font-size:10px;">UNASSIGNED</span>';
+          const conflictBadge = e.conflict_flag
+            ? '<span class="badge badge-red" style="font-size:10px;">CONFLICT</span>'
+            : '';
+          return `<tr>
+            <td style="font-weight:500;">${CRC.escHtml(e.name)}</td>
+            <td style="font-family:'Space Mono',monospace; font-size:11px; color:var(--text-muted);">${CRC.escHtml(e.category || '—')}</td>
+            <td>${assignedBadge} ${conflictBadge}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('doc-equip-body').innerHTML = `
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>Item</th><th>Category</th><th>Status</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      // ── Risks ───────────────────────────────────────────────────
+      const risks = cs.risks || [];
+      if (risks.length > 0) {
+        document.getElementById('doc-risks-section').style.display = '';
+        document.getElementById('doc-risks-count').textContent = risks.length;
+        const openRisks = risks.filter(r => r.status === 'open');
+        document.getElementById('doc-risks-count').className =
+          `badge ${openRisks.length > 0 ? 'badge-red' : 'badge-green'}`;
+
+        const rows = risks.map(r => `
+          <div class="alert-item" style="padding:10px 16px;">
+            <span class="badge ${CRC.severityBadge(r.severity)}">${r.severity.toUpperCase()}</span>
+            <div class="alert-body">
+              <div class="alert-reason">${CRC.escHtml(r.description)}</div>
+              <div class="alert-meta">Status: ${r.status}</div>
+            </div>
+          </div>`).join('');
+        document.getElementById('doc-risks-body').innerHTML = rows;
+      }
+
+      // ── Budget ──────────────────────────────────────────────────
+      if (cs.budget_total != null) {
+        document.getElementById('doc-budget-section').style.display = '';
+        const spent = cs.budget_spent || 0;
+        const total = cs.budget_total;
+        const pct   = total > 0 ? Math.round((spent / total) * 100) : 0;
+        const barCls = pct > 90 ? 'var(--red)' : pct > 70 ? 'var(--yellow)' : 'var(--green)';
+
+        document.getElementById('doc-budget-body').innerHTML = `
+          <div style="display:flex; gap:32px; align-items:center; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace;">TOTAL</div>
+              <div style="font-size:22px; font-weight:700;">$${Number(total).toLocaleString()}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace;">SPENT</div>
+              <div style="font-size:22px; font-weight:700; color:${barCls};">$${Number(spent).toLocaleString()}</div>
+            </div>
+            <div style="flex:1; min-width:120px;">
+              <div style="font-size:11px; color:var(--text-muted); font-family:'Space Mono',monospace; margin-bottom:6px;">${pct}% USED</div>
+              <div style="height:6px; background:var(--border); border-radius:3px; overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${barCls}; border-radius:3px; transition:width 0.6s ease;"></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // ── Footer ──────────────────────────────────────────────────
+      document.getElementById('doc-footer-generated').textContent =
+        `Generated: ${CRC.formatDate(cs.generated_at)}`;
+      if (cs.locked_at) {
+        document.getElementById('doc-footer-locked').textContent =
+          `Locked: ${CRC.formatDate(cs.locked_at)}${cs.sent_at ? '  ·  Sent: ' + CRC.formatDate(cs.sent_at) : ''}`;
+      }
+
+    } catch (err) {
+      document.getElementById('page-error').textContent =
+        'Failed to load call sheet: ' + err.message;
+      document.getElementById('page-error').style.display = 'block';
+    }
+  }
+
+  // ── Actions ─────────────────────────────────────────────────────
+  window.doLock = async function () {
+    if (!confirm('Lock this call sheet? It cannot be edited after locking.')) return;
+    try {
+      await CRC.fetch(`/call-sheets/${CS_ID}/lock`, { method: 'POST' });
+      await load();
+    } catch (err) { alert('Lock failed: ' + err.message); }
+  };
+
+  window.doDuplicate = async function () {
+    try {
+      const r = await CRC.fetch(`/call-sheets/${CS_ID}/duplicate`, { method: 'POST' });
+      const data = await r.json();
+      window.location.href = `/ui/call-sheets/${data.id}`;
+    } catch (err) { alert('Duplicate failed: ' + err.message); }
+  };
+
+  window.doMarkSent = async function () {
+    if (!confirm('Mark this call sheet as sent to crew?')) return;
+    try {
+      await CRC.fetch(`/call-sheets/${CS_ID}/mark-sent`, { method: 'POST' });
+      await load();
+    } catch (err) { alert('Mark sent failed: ' + err.message); }
+  };
+
+  await load();
+})();
+</script>
+{% endblock %}

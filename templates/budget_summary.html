@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block document_type %}Budget Summary{% endblock %}
+
+{% block content %}
+
+{# ── 1. Production Metadata ─────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Production Metadata</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Production</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ production_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Shooting Day</span>
+      <span class="meta-value" data-field-type="DATA_BOUND">{{ shooting_day_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Version</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ version_display }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Generated</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ generated_at }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 2. Budget Figures ──────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Budget Figures</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Budget Total</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">
+        {% if budget_total is not none %}{{ "%.2f" | format(budget_total | float) }}{% else %}—{% endif %}
+      </span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Budget Spent</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">
+        {% if budget_spent is not none %}{{ "%.2f" | format(budget_spent | float) }}{% else %}—{% endif %}
+      </span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Budget Remaining</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">
+        {% if budget_total is not none and budget_spent is not none %}
+          {{ "%.2f" | format((budget_total | float) - (budget_spent | float)) }}
+        {% else %}—{% endif %}
+      </span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Variance %</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ budget_variance_pct | default("—") }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Budget Score</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ budget_score | default("—") }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 3. Readiness Context ──────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Readiness Context</h6></div>
+  <div class="meta-block">
+    <div class="meta-item">
+      <span class="meta-label">Overall Readiness</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ readiness_score | default("—") }}%</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Readiness Status</span>
+      <span class="meta-value field-locked" data-field-type="SYSTEM_LOCKED">{{ "READY" if is_ready else "NOT READY" }}</span>
+    </div>
+  </div>
+</div>
+
+{# ── 4. Budget Notes ────────────────────────────── #}
+<div class="section">
+  <div class="section-header"><h6>Budget Notes</h6></div>
+  <div
+    class="editable-block"
+    data-editable="true"
+    data-field-id="budget_notes"
+    data-field-type="STRUCTURED_EDITABLE_BLOCK"
+    data-placeholder="Notes on budget allocation, overruns, approvals, or cost centre references."
+  >{{ budget_notes | default("") }}</div>
+</div>
+
+{% endblock %}
