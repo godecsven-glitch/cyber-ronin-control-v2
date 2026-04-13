@@ -24,7 +24,7 @@ dependencies = [
     # Phase 23A: Identity Layer
     "python-jose[cryptography]>=3.3.0",
     "bcrypt>=4.0.0",
-    "httpx>=0.28.0",
+    "httpx>=0.28.1",
     "python-multipart>=0.0.9",
     # Phase 25: Redis for distributed rate limiting
     "redis>=5.0.0",
