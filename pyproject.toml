@@ -14,7 +14,7 @@ dependencies = [
     "google-cloud-firestore>=2.20.0",
     # Phase 18: PostgreSQL + ORM
     "sqlalchemy>=2.0.0",
-    "alembic>=1.13.0",
+    "alembic>=1.18.4",
     "psycopg2-binary>=2.9.0",
     # Phase 26A: Async PostgreSQL support
     "asyncpg>=0.30.0",
